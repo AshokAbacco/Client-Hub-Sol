@@ -1,4 +1,37 @@
-// src/pages/Samples.jsx
+// clienthub = /src/pages/Samples.jsx
+//
+// ─── WEBSITE CONFIG ───────────────────────────────────────────────────────────
+// This tells the backend which site's samples to return.
+// "ibsoln" = ibsoln.com  |  "clienthub" = clienthubsolutions.com  |  "worldconnectleads" = worldconnectleads.com
+const SITE_WEBSITE = "clienthub";
+
+const SITE_BRANDS = {
+  ibsoln: {
+    brand:       "IBS",
+    fullName:    "International Business Solutions",
+    tagline:     "IBS",
+    portalLabel: "Data Samples Portal",
+    adminEmail:  "info@ibsoln.com",
+  },
+  clienthub: {
+    brand:       "ClientHub Solutions",
+    fullName:    "ClientHub Solutions",
+    tagline:     "Client Hub Solutions",
+    portalLabel: "Data Samples Portal",
+    adminEmail:  "info@clienthubsolutions.com",
+  },
+  worldconnectleads: {
+    brand:       "World Connect Leads",
+    fullName:    "World Connect Leads",
+    tagline:     "World Connect Leads",
+    portalLabel: "Data Samples Portal",
+    adminEmail:  "info@worldconnectleads.com",
+  },
+};
+
+const SITE = SITE_BRANDS[SITE_WEBSITE] || SITE_BRANDS.ibsoln;
+// ─────────────────────────────────────────────────────────────────────────────
+
 import { useState, useEffect } from "react";
 // import axios from "axios";
 import {
@@ -196,9 +229,9 @@ function DownloadFormModal({ sample, onClose }) {
     try {
       setSub(true);
       setSubErr("");
-      // const res = await axios.post(`${API_BASE_URL}/downloads/request`, {
       const res = await requestDownload({
         sampleId:    sample.id,
+        source:      SITE_WEBSITE,
         sampleName:  sample.originalName,
         name:        form.name.trim(),
         email:       form.email.trim(),
@@ -406,7 +439,6 @@ const PAGE_SIZE = 15;
 function Pagination({ page, totalPages, onChange }) {
   if (totalPages <= 1) return null;
 
-  // Build page numbers with ellipsis for large ranges
   const pages = [];
   if (totalPages <= 7) {
     for (let i = 1; i <= totalPages; i++) pages.push(i);
@@ -425,7 +457,6 @@ function Pagination({ page, totalPages, onChange }) {
 
   return (
     <div className="flex items-center justify-center gap-1.5 flex-wrap">
-      {/* Previous */}
       <button
         onClick={() => onChange(page - 1)}
         disabled={page === 1}
@@ -434,7 +465,6 @@ function Pagination({ page, totalPages, onChange }) {
         <span className="text-base leading-none">‹</span> Previous
       </button>
 
-      {/* Page numbers */}
       {pages.map((p, i) =>
         p === "…" ? (
           <span key={`ellipsis-${i}`} className="flex items-center justify-center w-9 h-9 text-gray-300 text-sm select-none">…</span>
@@ -450,7 +480,6 @@ function Pagination({ page, totalPages, onChange }) {
         )
       )}
 
-      {/* Next */}
       <button
         onClick={() => onChange(page + 1)}
         disabled={page === totalPages}
@@ -481,8 +510,8 @@ export default function SamplesPage() {
     try {
       setLoadingList(true);
       setError("");
-      // const res = await axios.get(`${API_BASE_URL}/samples/get-all`);
-      const res = await getAllSamples();
+      // Passes SITE_WEBSITE so only this site's samples are returned
+      const res = await getAllSamples(SITE_WEBSITE);
       if (res.data.success) {
         setSamples(res.data.data);
       } else {
@@ -538,9 +567,10 @@ export default function SamplesPage() {
           <div className="flex flex-wrap items-center justify-between gap-6">
             <div style={{ animation: "fadeUp .5s ease both" }}>
               <div className="flex items-center gap-2 mb-3">
-                <span className="text-blue-300 text-xs font-bold tracking-[0.2em] uppercase">Client Hub Solutions</span>
+                {/* ✅ Dynamic brand name from SITE config */}
+                <span className="text-blue-300 text-xs font-bold tracking-[0.2em] uppercase">{SITE.tagline}</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-400 inline-block" />
-                <span className="text-blue-400 text-xs">Data Samples Portal</span>
+                <span className="text-blue-400 text-xs">{SITE.portalLabel}</span>
               </div>
               <h1 className="text-4xl md:text-5xl font-black text-white leading-tight mb-3">
                 Sample Data<br /><span style={{ color: "#60a5fa" }}>Downloads</span>
@@ -594,7 +624,7 @@ export default function SamplesPage() {
           <button
             onClick={fetchSamples}
             disabled={loadingList}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-blue-200 bg-white text-blue-700 text-sm font-semibold hover:bg-blue-50 transition shadow-sm cursor-pointer "
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-blue-200 bg-white text-blue-700 text-sm font-semibold hover:bg-blue-50 transition shadow-sm cursor-pointer"
           >
             <RefreshCw size={15} className={loadingList ? "animate-spin" : ""} /> Refresh
           </button>
@@ -606,7 +636,6 @@ export default function SamplesPage() {
           </div>
         )}
 
-        {/* scrollable file list with min height */}
         <div
           className="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden"
           style={{ minHeight: "420px" }}
@@ -642,7 +671,6 @@ export default function SamplesPage() {
             </div>
           ) : (
             <>
-              {/* Card grid */}
               <div className="p-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                 {paginated.map((sample, i) => (
                   <FileRow
@@ -655,7 +683,6 @@ export default function SamplesPage() {
                 ))}
               </div>
 
-              {/* footer: count + pagination */}
               <div className="px-5 py-4 border-t border-gray-100 bg-gray-50 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
                 <p className="text-xs text-gray-400 flex-shrink-0">
                   Showing{" "}

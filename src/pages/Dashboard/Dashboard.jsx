@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 // import axios from "axios";
 import {
@@ -125,10 +125,97 @@ function AdminDashboard({ user, loading, error, samples, leads, onRefresh }) {
   const totalLeads      = leads.length;
   const downloadedLeads = leads.filter(l => l.downloadedAt).length;
   const recentSamples   = [...samples].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
-  const recentLeads     = [...leads].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 6);
+  const sortedLeads     = [...leads].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const recentLeads     = sortedLeads.slice(0, 7);
+
+  const [leadsPage, setLeadsPage] = useState(1);
+  const [modalLead, setModalLead] = useState(null);
+  const allLeadsRef = useRef(null);
+  const LEADS_PER_PAGE = 7;
+  const totalLeadsPages = Math.ceil(sortedLeads.length / LEADS_PER_PAGE);
+  const pagedLeads = sortedLeads.slice((leadsPage - 1) * LEADS_PER_PAGE, leadsPage * LEADS_PER_PAGE);
+
+  function scrollToAllLeads() {
+    setLeadsPage(1);
+    setTimeout(() => {
+      allLeadsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+  }
 
   return (
-    <div style={{ padding: "36px 32px", maxWidth: 1200, margin: "0 auto" }}>
+    <div style={{ padding: "36px 32px", maxWidth: 1400, margin: "0 auto" }}>
+
+      {/* Lead Detail Modal */}
+      {modalLead && (
+        <div
+          onClick={() => setModalLead(null)}
+          style={{
+            position: "fixed", inset: 0, zIndex: 9999,
+            background: "rgba(15,31,92,0.45)", backdropFilter: "blur(4px)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: "#fff", borderRadius: 24, padding: 36,
+              width: "min(520px, 95vw)", boxShadow: "0 24px 80px rgba(15,31,92,0.22)",
+              border: "1px solid #e0e7ff",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{
+                  width: 48, height: 48, borderRadius: "50%",
+                  background: `${ACCENT}18`, color: ACCENT,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontWeight: 900, fontSize: 20,
+                }}>
+                  {modalLead.name?.[0]?.toUpperCase()}
+                </div>
+                <div>
+                  <div style={{ color: NAVY, fontWeight: 800, fontSize: 16 }}>{modalLead.name}</div>
+                  <div style={{
+                    display: "inline-flex", alignItems: "center", gap: 4, marginTop: 3,
+                    fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 20,
+                    background: modalLead.downloadedAt ? "#dcfce7" : "#fef9c3",
+                    color: modalLead.downloadedAt ? "#16a34a" : "#a16207",
+                  }}>
+                    {modalLead.downloadedAt ? "✓ Downloaded" : "⏳ Pending"}
+                  </div>
+                </div>
+              </div>
+              <button onClick={() => setModalLead(null)} style={{
+                width: 32, height: 32, borderRadius: "50%",
+                background: "#f1f5f9", border: "none", cursor: "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                color: "#64748b", fontSize: 18, fontWeight: 700,
+              }}>×</button>
+            </div>
+            {[
+              { label: "Email",          value: modalLead.email,       link: `mailto:${modalLead.email}` },
+              { label: "Company",        value: modalLead.companyName  },
+              { label: "Address",        value: modalLead.address      },
+              { label: "Phone",          value: modalLead.phone        },
+              { label: "File Requested", value: modalLead.sampleName   },
+              { label: "Requested On",   value: fmtDate(modalLead.createdAt) },
+              { label: "Downloaded At",  value: modalLead.downloadedAt ? fmtDate(modalLead.downloadedAt) : "—" },
+            ].map(({ label, value, link }) => value ? (
+              <div key={label} style={{ display: "flex", gap: 12, padding: "10px 0", borderBottom: "1px solid #f1f5f9" }}>
+                <div style={{ color: "#94a3b8", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", minWidth: 110, paddingTop: 1 }}>{label}</div>
+                <div style={{ color: NAVY, fontSize: 13, fontWeight: 600, flex: 1 }}>
+                  {link ? <a href={link} style={{ color: ACCENT, textDecoration: "none" }}>{value}</a> : value}
+                </div>
+              </div>
+            ) : null)}
+            <button onClick={() => setModalLead(null)} style={{
+              marginTop: 24, width: "100%", padding: "12px 0", borderRadius: 12, border: "none",
+              background: `linear-gradient(135deg, ${NAVY}, ${ACCENT})`,
+              color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer",
+            }}>Close</button>
+          </div>
+        </div>
+      )}
 
       {/* Header */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 32, flexWrap: "wrap", gap: 12 }}>
@@ -193,12 +280,17 @@ function AdminDashboard({ user, loading, error, samples, leads, onRefresh }) {
 
         {/* Recent Download Leads */}
         <div style={{ background: "#fff", borderRadius: 20, padding: 24, border: "1px solid #e8eeff", boxShadow: "0 2px 16px rgba(15,31,92,0.07)" }}>
-          <SectionHead icon={Mail} title="Recent Download Leads" action="View All" onAction={() => {}} />
+          <SectionHead
+            icon={Mail}
+            title="Recent Download Leads"
+            action="View All"
+            onAction={scrollToAllLeads}
+          />
           {loading ? (
             [...Array(5)].map((_, i) => (
               <div key={i} style={{ height: 52, background: "#f8faff", borderRadius: 10, marginBottom: 10, animation: "pulse 1.5s infinite" }} />
             ))
-          ) : recentLeads.length === 0 ? (
+          ) : leads.length === 0 ? (
             <div style={{ textAlign: "center", padding: "40px 0", color: "#94a3b8" }}>
               <Mail size={36} style={{ marginBottom: 8, opacity: 0.3 }} />
               <p style={{ fontSize: 13, fontWeight: 600 }}>No leads yet</p>
@@ -332,16 +424,24 @@ function AdminDashboard({ user, loading, error, samples, leads, onRefresh }) {
         </div>
       </div>
 
-      {/* Full Leads Table */}
+      {/* ── All Download Leads (always visible below, paginated only if >7) ── */}
       {!loading && leads.length > 0 && (
-        <div style={{ background: "#fff", borderRadius: 20, padding: 24, border: "1px solid #e8eeff", boxShadow: "0 2px 16px rgba(15,31,92,0.07)", marginTop: 20 }}>
+        <div
+          ref={allLeadsRef}
+          style={{
+            background: "#fff", borderRadius: 20, padding: 24,
+            border: "1px solid #e8eeff", boxShadow: "0 2px 16px rgba(15,31,92,0.07)",
+            marginTop: 20,
+          }}
+        >
           <SectionHead icon={Users} title={`All Download Leads (${leads.length})`} />
+
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
               <thead>
                 <tr style={{ background: "#f8faff" }}>
-                  {["Name", "Email", "Company", "Address", "File Requested", "Status", "Date"].map(h => (
-                    <th key={h} style={{
+                  {["Name", "Email", "Company", "Address", "File Requested", "Status", "Date", ""].map((h, idx) => (
+                    <th key={idx} style={{
                       padding: "10px 12px", textAlign: "left",
                       color: "#64748b", fontWeight: 700, fontSize: 11,
                       textTransform: "uppercase", letterSpacing: "0.06em",
@@ -351,11 +451,16 @@ function AdminDashboard({ user, loading, error, samples, leads, onRefresh }) {
                 </tr>
               </thead>
               <tbody>
-                {leads.map((lead, i) => (
-                  <tr key={lead.id} style={{ background: i % 2 === 0 ? "#fff" : "#fafbff" }}>
-                    <td style={{ padding: "10px 12px", color: NAVY, fontWeight: 700 }}>{lead.name}</td>
-                    <td style={{ padding: "10px 12px", color: "#1d4ed8" }}>
-                      <a href={`mailto:${lead.email}`} style={{ color: "#1d4ed8", textDecoration: "none" }}>{lead.email}</a>
+                {pagedLeads.map((lead, i) => (
+                  <tr
+                    key={lead.id}
+                    style={{ background: i % 2 === 0 ? "#fff" : "#fafbff" }}
+                    onMouseEnter={e => { e.currentTarget.style.background = "#f0f6ff"; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = i % 2 === 0 ? "#fff" : "#fafbff"; }}
+                  >
+                    <td style={{ padding: "10px 12px", color: NAVY, fontWeight: 700, whiteSpace: "nowrap" }}>{lead.name}</td>
+                    <td style={{ padding: "10px 12px" }}>
+                      <a href={`mailto:${lead.email}`} style={{ color: ACCENT, textDecoration: "none" }}>{lead.email}</a>
                     </td>
                     <td style={{ padding: "10px 12px", color: "#374151" }}>{lead.companyName}</td>
                     <td style={{ padding: "10px 12px", color: "#6b7280", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lead.address}</td>
@@ -372,11 +477,92 @@ function AdminDashboard({ user, loading, error, samples, leads, onRefresh }) {
                       </span>
                     </td>
                     <td style={{ padding: "10px 12px", color: "#94a3b8", whiteSpace: "nowrap" }}>{fmtDate(lead.createdAt)}</td>
+                    <td style={{ padding: "10px 12px" }}>
+                      <button
+                        onClick={() => setModalLead(lead)}
+                        title="View details"
+                        style={{
+                          width: 30, height: 30, borderRadius: 8,
+                          background: `${ACCENT}12`, border: `1px solid ${ACCENT}30`,
+                          color: ACCENT, cursor: "pointer",
+                          display: "inline-flex", alignItems: "center", justifyContent: "center",
+                          transition: "all .15s",
+                        }}
+                        onMouseEnter={e => { e.currentTarget.style.background = ACCENT; e.currentTarget.style.color = "#fff"; }}
+                        onMouseLeave={e => { e.currentTarget.style.background = `${ACCENT}12`; e.currentTarget.style.color = ACCENT; }}
+                      >
+                        <Eye size={13} />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
+          {/* Pagination — only shown when more than 7 leads */}
+          {sortedLeads.length > LEADS_PER_PAGE && (
+            <div style={{
+              display: "flex", alignItems: "center", justifyContent: "space-between",
+              marginTop: 18, paddingTop: 16, borderTop: "1px solid #f1f5f9",
+              flexWrap: "wrap", gap: 8,
+            }}>
+              <span style={{ color: "#94a3b8", fontSize: 11, fontWeight: 600 }}>
+                Showing {(leadsPage - 1) * LEADS_PER_PAGE + 1}–{Math.min(leadsPage * LEADS_PER_PAGE, sortedLeads.length)} of <strong style={{ color: NAVY }}>{sortedLeads.length}</strong> leads
+              </span>
+              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <button
+                  onClick={() => setLeadsPage(p => Math.max(1, p - 1))}
+                  disabled={leadsPage === 1}
+                  style={{
+                    padding: "6px 14px", borderRadius: 8, fontSize: 12, fontWeight: 700,
+                    border: "1.5px solid #e0e7ff",
+                    cursor: leadsPage === 1 ? "not-allowed" : "pointer",
+                    background: leadsPage === 1 ? "#f8faff" : "#fff",
+                    color: leadsPage === 1 ? "#c0cdf0" : NAVY,
+                  }}
+                >‹ Previous</button>
+
+                {Array.from({ length: totalLeadsPages }, (_, idx) => idx + 1)
+                  .filter(p => p === 1 || p === totalLeadsPages || Math.abs(p - leadsPage) <= 1)
+                  .reduce((acc, p, i, arr) => {
+                    if (i > 0 && p - arr[i - 1] > 1) acc.push("…");
+                    acc.push(p);
+                    return acc;
+                  }, [])
+                  .map((p, idx) =>
+                    p === "…" ? (
+                      <span key={`e${idx}`} style={{ color: "#94a3b8", fontSize: 12, padding: "0 4px" }}>…</span>
+                    ) : (
+                      <button
+                        key={p}
+                        onClick={() => setLeadsPage(p)}
+                        style={{
+                          width: 32, height: 32, borderRadius: 8, fontSize: 12, fontWeight: 700,
+                          border: "1.5px solid",
+                          borderColor: p === leadsPage ? ACCENT : "#e0e7ff",
+                          background: p === leadsPage ? ACCENT : "#fff",
+                          color: p === leadsPage ? "#fff" : NAVY,
+                          cursor: "pointer",
+                        }}
+                      >{p}</button>
+                    )
+                  )}
+
+                <button
+                  onClick={() => setLeadsPage(p => Math.min(totalLeadsPages, p + 1))}
+                  disabled={leadsPage === totalLeadsPages}
+                  style={{
+                    padding: "6px 14px", borderRadius: 8, fontSize: 12, fontWeight: 700,
+                    border: "1.5px solid #e0e7ff",
+                    cursor: leadsPage === totalLeadsPages ? "not-allowed" : "pointer",
+                    background: leadsPage === totalLeadsPages ? "#f8faff" : "#fff",
+                    color: leadsPage === totalLeadsPages ? "#c0cdf0" : NAVY,
+                  }}
+                >Next ›</button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

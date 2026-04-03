@@ -283,6 +283,8 @@ export default function MyProjects() {
   const [deleteItem,   setDeleteItem]   = useState(null);
   const [deleting,     setDeleting]     = useState(false);
   const [downloadingId, setDownloadingId] = useState(null);
+  const [currentPage,  setCurrentPage]  = useState(1);
+  const PAGE_SIZE = 15;
 
   /* ── Fetch the logged-in user's own samples ── */
   const fetchSamples = useCallback(async () => {
@@ -371,6 +373,10 @@ export default function MyProjects() {
     s.originalName?.toLowerCase().includes(search.toLowerCase())
   );
 
+  const totalPages  = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage    = Math.min(currentPage, totalPages);
+  const pageItems   = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
   return (
     <PageLayout>
       <div style={{
@@ -417,7 +423,7 @@ export default function MyProjects() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginBottom: 28 }}>
           {[
             { label: "My Files",    value: loading ? "—" : totalFiles,                   icon: Database,      color: "#2563eb", bg: "#eff6ff" },
-            { label: "Total Rows",  value: loading ? "—" : totalRows.toLocaleString(),   icon: BarChart2,     color: "#7c3aed", bg: "#f5f3ff" },
+            { label: "Total Contacts",  value: loading ? "—" : totalRows.toLocaleString(),   icon: BarChart2,     color: "#7c3aed", bg: "#f5f3ff" },
             { label: "Total Size",  value: loading ? "—" : fmtSize(totalSize),           icon: HardDrive,     color: "#059669", bg: "#f0fdf4" },
           ].map((s) => (
             <div key={s.label} style={{
@@ -456,7 +462,7 @@ export default function MyProjects() {
             <Search size={15} color="#94a3b8" style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
             <input
               type="text" placeholder="Search files by name…"
-              value={search} onChange={(e) => setSearch(e.target.value)}
+              value={search} onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
               style={{
                 width: "100%", padding: "9px 12px 9px 34px",
                 background: "#f8fafc", border: "1.5px solid #e2e8f0",
@@ -530,7 +536,7 @@ export default function MyProjects() {
               padding: "11px 22px",
               background: "#f8fafc", borderBottom: "1.5px solid #e2e8f0",
             }}>
-              {["File Name", "Rows", "Columns", "Size", "Uploaded", "Actions"].map((h) => (
+              {["File Name", "Contacts", "Columns", "Size", "Uploaded", "Actions"].map((h) => (
                 <div key={h} style={{ color: "#94a3b8", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.7 }}>
                   {h}
                 </div>
@@ -539,7 +545,7 @@ export default function MyProjects() {
 
             {/* Table rows */}
             <div>
-              {filtered.map((item, idx) => {
+              {pageItems.map((item, idx) => {
                 const isCSV = item.originalName?.match(/\.(csv|txt)$/i);
                 return (
                   <div
@@ -548,7 +554,7 @@ export default function MyProjects() {
                       display: "grid",
                       gridTemplateColumns: "2.4fr 0.9fr 0.9fr 0.9fr 1.4fr 170px",
                       padding: "14px 22px",
-                      borderBottom: idx < filtered.length - 1 ? "1px solid #f1f5f9" : "none",
+                      borderBottom: idx < pageItems.length - 1 ? "1px solid #f1f5f9" : "none",
                       alignItems: "center",
                       transition: "background 0.12s",
                     }}
@@ -668,8 +674,90 @@ export default function MyProjects() {
         )}
 
         {!loading && filtered.length > 0 && (
-          <div style={{ marginTop: 14, color: "#94a3b8", fontSize: 12.5, textAlign: "right" }}>
-            Showing {filtered.length} of {samples.length} files
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            marginTop: 18, flexWrap: "wrap", gap: 12,
+          }}>
+            {/* Left: row count info */}
+            <div style={{ color: "#94a3b8", fontSize: 12.5 }}>
+              Showing{" "}
+              <span style={{ color: "#475569", fontWeight: 700 }}>
+                {Math.min((safePage - 1) * PAGE_SIZE + 1, filtered.length)}–{Math.min(safePage * PAGE_SIZE, filtered.length)}
+              </span>{" "}
+              of{" "}
+              <span style={{ color: "#475569", fontWeight: 700 }}>{filtered.length}</span>{" "}
+              files
+            </div>
+
+            {/* Right: pagination controls */}
+            {totalPages > 1 && (
+              <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                {/* Previous */}
+                <button
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage === 1}
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 4,
+                    padding: "7px 13px", borderRadius: 9,
+                    border: "1.5px solid #e2e8f0", background: "#fff",
+                    color: safePage === 1 ? "#cbd5e1" : "#475569",
+                    fontSize: 12.5, fontWeight: 600, cursor: safePage === 1 ? "not-allowed" : "pointer",
+                    fontFamily: "'DM Sans', sans-serif", transition: "all 0.15s",
+                  }}
+                >
+                  <ChevronLeft size={14} /> Previous
+                </button>
+
+                {/* Sliding 3-page window + dots */}
+                {(() => {
+                  const winStart = Math.max(1, Math.min(safePage - 1, totalPages - 2));
+                  const winEnd   = Math.min(winStart + 2, totalPages);
+                  const showDots = winEnd < totalPages;
+                  const btnStyle = (isActive) => ({
+                    width: 34, height: 34, borderRadius: 9,
+                    border: isActive ? "none" : "1.5px solid #e2e8f0",
+                    background: isActive ? ACCENT : "#fff",
+                    color: isActive ? "#fff" : "#475569",
+                    fontSize: 12.5, fontWeight: isActive ? 800 : 500,
+                    cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
+                    transition: "all 0.15s",
+                    boxShadow: isActive ? "0 2px 8px #2563eb33" : "none",
+                  });
+                  const nodes = [];
+                  for (let pg = winStart; pg <= winEnd; pg++) {
+                    nodes.push(
+                      <button key={pg} onClick={() => setCurrentPage(pg)} style={btnStyle(pg === safePage)}>
+                        {pg}
+                      </button>
+                    );
+                  }
+                  if (showDots) {
+                    nodes.push(
+                      <span key="dots" style={{ color: "#94a3b8", fontSize: 14, padding: "0 2px", userSelect: "none", lineHeight: "34px" }}>
+                        ..
+                      </span>
+                    );
+                  }
+                  return nodes;
+                })()}
+
+                {/* Next */}
+                <button
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage === totalPages}
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 4,
+                    padding: "7px 13px", borderRadius: 9,
+                    border: "1.5px solid #e2e8f0", background: "#fff",
+                    color: safePage === totalPages ? "#cbd5e1" : "#475569",
+                    fontSize: 12.5, fontWeight: 600, cursor: safePage === totalPages ? "not-allowed" : "pointer",
+                    fontFamily: "'DM Sans', sans-serif", transition: "all 0.15s",
+                  }}
+                >
+                  Next <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

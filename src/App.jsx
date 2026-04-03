@@ -15,8 +15,9 @@ import Dashboard from "./pages/Dashboard/Dashboard";
 import MyProjects from "./pages/Dashboard/MyProjects";
 import Reference from "./pages/Dashboard/Reference";
 import UploadSamples from "./pages/Dashboard/UploadSamples";
-import ProjectMembership from "./pages/Dashboard/ProjectMembership";
+import ProjectMembership from "./pages/Dashboard/Projectmembership";
 import MembersData from "./pages/Dashboard/MembersData";
+import Users from "./pages/Dashboard/users/User";
 
 function PublicLayout({ children }) {
   return (
@@ -50,6 +51,7 @@ function App() {
         <Route path="/projects" element={<ProjectMembership />} />
         {/* <Route path="/references" element={<Reference />} /> */}
         <Route path="/members" element={<MembersData />} />
+        <Route path="/users" element={<Users />} />
 
       </Routes>
     </div>

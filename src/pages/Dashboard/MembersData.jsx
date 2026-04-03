@@ -19,18 +19,12 @@ const GOLD   = "#d97706";
 // const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 /* ─────────────────────────────────────────────────────────────
-   COIN TIER CONFIG
-   Admin uploads data → user earns coins based on contact count.
+   COIN CONFIG
+   Admin enters a dollar amount → coins are auto-calculated.
+   1 coin = $0.50 (50 cents)
    Coins are valid for 6 months from the upload date.
-   1 coin = $0.25 USD
 ───────────────────────────────────────────────────────────────*/
-const COIN_TIERS = [
-  { id: "none",   label: "No Coins",        contacts: 0,    coins: 0   },
-  { id: "t1000",  label: "1,000 Contacts",  contacts: 1000, coins: 100 },
-  { id: "t1500",  label: "1,500 Contacts",  contacts: 1500, coins: 150 },
-  { id: "t2000",  label: "2,000 Contacts",  contacts: 2000, coins: 200 },
-  { id: "custom", label: "Custom",          contacts: null, coins: null },
-];
+const CENTS_PER_COIN     = 0.50;   // 1 coin = $0.50
 const COIN_VALIDITY_MONTHS = 6;
 
 function addMonths(date, n) {
@@ -39,12 +33,11 @@ function addMonths(date, n) {
   return d;
 }
 
-/* Auto-suggest a tier index based on the number of rows in the uploaded file */
-function suggestTierIdx(rowCount) {
-  if (rowCount >= 2000) return 3;
-  if (rowCount >= 1500) return 2;
-  if (rowCount >= 1000) return 1;
-  return 0;
+/** Convert a dollar amount string → integer coin count */
+function dollarToCoins(dollarStr) {
+  const amt = parseFloat(dollarStr);
+  if (!dollarStr || isNaN(amt) || amt <= 0) return 0;
+  return Math.floor(amt / CENTS_PER_COIN);
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -169,88 +162,89 @@ function DataPreviewModal({ sample, onClose }) {
 
 /* ─────────────────────────────────────────────────────────────
    COIN AWARD PANEL
-   Appears after the file is parsed.
-   Auto-suggests the correct tier from the row count.
+   Admin enters a dollar amount; coins are auto-calculated.
+   Rate: 1 coin = $0.50  (50 cents)
 ───────────────────────────────────────────────────────────────*/
-function CoinAwardPanel({ rowCount, tierIdx, setTierIdx, customCoins, setCustomCoins }) {
-  const tier     = COIN_TIERS[tierIdx];
-  const isCustom = tier.id === "custom";
-  const isNone   = tier.id === "none";
-  const coins    = isCustom ? (Number(customCoins) || 0) : tier.coins;
-  const expiry   = coins > 0 ? addMonths(new Date(), COIN_VALIDITY_MONTHS) : null;
+function CoinAwardPanel({ customAmount, setCustomAmount }) {
+  const coins  = dollarToCoins(customAmount);
+  const expiry = coins > 0 ? addMonths(new Date(), COIN_VALIDITY_MONTHS) : null;
+  const dollarVal = parseFloat(customAmount) || 0;
 
   return (
     <div className="rounded-2xl border-2 overflow-hidden" style={{ borderColor: "#fcd34d" }}>
       {/* Header */}
       <div className="px-5 py-3 flex items-center gap-3" style={{ background: "#fffbeb" }}>
-        <span className="text-2xl">🪙</span>
+        <img src="/images/Coin_CHS.png" alt="coin" className="w-8 h-8 object-contain" />
         <div>
-          <p className="text-sm font-extrabold" style={{ color: GOLD }}>Award Coins with this Upload</p>
+          <p className="text-sm font-extrabold" style={{ color: GOLD }}>Award Coins to User</p>
           <p className="text-[11px] text-yellow-700">
-            Pick the tier that matches the contact count — coins are saved directly to the user's profile.
-            Valid for <b>{COIN_VALIDITY_MONTHS} months</b> · 1 coin = $0.25
+            Enter the dollar amount — coins are calculated automatically.
+            Valid for <b>{COIN_VALIDITY_MONTHS} months</b> · 1 coin = $0.50
           </p>
         </div>
       </div>
 
       <div className="px-5 py-4 space-y-4" style={{ background: "#fffdf0" }}>
-        {/* Tier grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          {COIN_TIERS.map((t, i) => {
-            const active = tierIdx === i;
-            return (
-              <button key={t.id}
-                onClick={() => { setTierIdx(i); setCustomCoins(""); }}
-                className="flex flex-col items-center justify-center px-2 py-3 rounded-xl border-2 transition-all text-center"
-                style={{
-                  borderColor: active ? GOLD   : "#fde68a",
-                  background:  active ? GOLD   : "#fff",
-                  color:       active ? "#fff" : "#92400e",
-                  boxShadow:   active ? `0 2px 12px ${GOLD}44` : "none",
-                  transform:   active ? "scale(1.04)" : "scale(1)",
-                }}>
-                <span className="text-xs font-bold leading-tight">{t.label}</span>
-                {t.coins !== null && t.coins > 0 && (
-                  <span className="text-[11px] mt-1 font-black" style={{ opacity: active ? 1 : 0.65 }}>
-                    🪙 {t.coins}
-                  </span>
-                )}
-                {t.id === "none" && <span className="text-[11px] mt-1" style={{ opacity: 0.4 }}>—</span>}
-                {t.id === "custom" && <span className="text-[11px] mt-1">✏️ any</span>}
-              </button>
-            );
-          })}
+        {/* Rate badge */}
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-bold px-3 py-1 rounded-full"
+            style={{ background: "#fef3c7", color: GOLD, border: "1px solid #fcd34d" }}>
+            💡 0.50¢ = 1 coin &nbsp;|&nbsp; $1.00 = 2 coins &nbsp;|&nbsp; $5.00 = 10 coins
+          </span>
         </div>
 
-        {/* Auto-suggest callout */}
-        {rowCount > 0 && tierIdx === suggestTierIdx(rowCount) && tierIdx !== 0 && (
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-yellow-800 bg-yellow-100 rounded-xl px-3 py-2">
-            ✨ Auto-suggested based on <b>{rowCount.toLocaleString()} rows</b> detected in your file.
+        {/* Amount input */}
+        <div>
+          <label className="block text-xs font-bold text-yellow-800 mb-1.5">Amount ($)</label>
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-yellow-700 font-bold text-sm">$</span>
+              <input
+                type="number"
+                min="0.50"
+                step="0.50"
+                value={customAmount}
+                onChange={e => setCustomAmount(e.target.value)}
+                placeholder="e.g. 5.00"
+                className="w-full pl-7 pr-3 py-2.5 border-2 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2"
+                style={{ borderColor: "#fcd34d", color: "#78350f", focusRingColor: GOLD }}
+              />
+            </div>
+            <div className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 min-w-[110px] justify-center"
+              style={{ borderColor: coins > 0 ? GOLD : "#fde68a", background: coins > 0 ? "#fef9c3" : "#fffbeb" }}>
+              <img src="/images/Coin_CHS.png" alt="coin" className="w-5 h-5 object-contain" />
+              <span className="text-sm font-black" style={{ color: GOLD }}>
+                {coins > 0 ? coins : "—"}
+              </span>
+              <span className="text-[11px] text-yellow-700 font-semibold">coins</span>
+            </div>
           </div>
-        )}
+        </div>
 
-        {/* Custom amount input */}
-        {isCustom && (
-          <div className="flex items-center gap-2">
-            <span className="text-yellow-700 font-bold">🪙</span>
-            <input type="number" min="1" max="99999"
-              value={customCoins}
-              onChange={e => setCustomCoins(e.target.value)}
-              placeholder="Enter coins to award…"
-              className="flex-1 border-2 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none"
-              style={{ borderColor: "#fcd34d", color: "#78350f" }} />
-            <span className="text-xs text-yellow-700 font-semibold">coins</span>
-          </div>
-        )}
+        {/* Conversion helper chips */}
+        <div className="flex flex-wrap gap-2">
+          {[0.50, 1, 2, 5, 10, 25].map(amt => (
+            <button key={amt}
+              onClick={() => setCustomAmount(String(amt.toFixed(2)))}
+              className="px-3 py-1 rounded-lg text-xs font-bold border transition-all"
+              style={{
+                borderColor: parseFloat(customAmount) === amt ? GOLD : "#fde68a",
+                background:  parseFloat(customAmount) === amt ? GOLD : "#fff",
+                color:       parseFloat(customAmount) === amt ? "#fff" : "#92400e",
+              }}>
+              ${amt.toFixed(2)}
+            </button>
+          ))}
+        </div>
 
         {/* Live summary */}
-        {!isNone && coins > 0 ? (
+        {coins > 0 ? (
           <div className="flex items-start gap-3 rounded-xl px-4 py-3"
             style={{ background: "#fef3c7", border: "1px solid #fcd34d" }}>
-            <span className="text-xl mt-0.5">🪙</span>
+            <img src="/images/Coin_CHS.png" alt="coin" className="w-6 h-6 object-contain mt-0.5" />
             <div>
               <p className="text-sm font-extrabold text-yellow-900">
-                {coins} coins will be credited to this user's wallet
+                ${dollarVal.toFixed(2)} → <b>{coins} coin{coins !== 1 ? "s" : ""}</b> will be credited to this user's wallet
               </p>
               <p className="text-[11px] text-yellow-700 mt-0.5">
                 Coins expire on{" "}
@@ -259,11 +253,11 @@ function CoinAwardPanel({ rowCount, tierIdx, setTierIdx, customCoins, setCustomC
               </p>
             </div>
           </div>
-        ) : isNone ? (
+        ) : (
           <p className="text-[11px] text-gray-400 text-center italic">
-            No coins will be awarded for this upload.
+            Enter an amount to see how many coins will be awarded.
           </p>
-        ) : null}
+        )}
       </div>
     </div>
   );
@@ -276,7 +270,7 @@ function UploadZone({
   parsed, setParsed, uploading, success, uploadErr, setUploadErr,
   dragging, setDragging, parsing, setParsing, fileError, setFileError,
   onUpload, uploadLabel, successMessage,
-  tierIdx, setTierIdx, customCoins, setCustomCoins,
+  customAmount, setCustomAmount,
 }) {
   const inputRef = useRef();
 
@@ -299,7 +293,6 @@ function UploadZone({
           if (raw.length < 2) { setFileError("Sheet appears empty."); setParsing(false); return; }
           const rows = raw.slice(1);
           setParsed({ headers: raw[0].map(String), rows, filename: file.name, file });
-          setTierIdx(suggestTierIdx(rows.length));
         } catch { setFileError("Could not parse Excel file."); }
         setParsing(false);
       };
@@ -311,13 +304,12 @@ function UploadZone({
           if (data.length < 2) { setFileError("File appears empty."); setParsing(false); return; }
           const rows = data.slice(1);
           setParsed({ headers: data[0].map(String), rows, filename: file.name, file });
-          setTierIdx(suggestTierIdx(rows.length));
           setParsing(false);
         },
         error: () => { setFileError("Could not parse file."); setParsing(false); },
       });
     }
-  }, [setFileError, setParsed, setUploadErr, setParsing, setTierIdx]);
+  }, [setFileError, setParsed, setUploadErr, setParsing]);
 
   const onDragOver  = e => { e.preventDefault(); setDragging(true); };
   const onDragLeave = ()  => setDragging(false);
@@ -427,9 +419,8 @@ function UploadZone({
               Select the contact tier — coins stored in user's profile the moment you upload
             </p>
             <CoinAwardPanel
-              rowCount={parsed.rows.length}
-              tierIdx={tierIdx} setTierIdx={setTierIdx}
-              customCoins={customCoins} setCustomCoins={setCustomCoins}
+              customAmount={customAmount}
+              setCustomAmount={setCustomAmount}
             />
           </div>
 
@@ -516,8 +507,7 @@ export default function MembersDataPage() {
   const [fileError, setFileError] = useState("");
 
   // Coin award state
-  const [tierIdx,     setTierIdx]     = useState(0);
-  const [customCoins, setCustomCoins] = useState("");
+  const [customAmount, setCustomAmount] = useState(""); // dollar amount string
   const [lastAward,   setLastAward]   = useState(null); // saved for success message
 
   const [userHistory, setUserHistory] = useState([]);
@@ -560,16 +550,12 @@ export default function MembersDataPage() {
   const handleSelectUser = user => {
     setSelectedUser(user);
     setParsed(null); setSuccess(false); setUploadErr("");
-    setFileError(""); setTierIdx(0); setCustomCoins(""); setLastAward(null);
+    setFileError(""); setCustomAmount(""); setLastAward(null);
     fetchUserHistory(user.id);
   };
 
-  /* ── Resolve how many coins to award ── */
-  const resolveCoins = () => {
-    const tier = COIN_TIERS[tierIdx];
-    if (tier.id === "custom") return Number(customCoins) || 0;
-    return tier.coins || 0;
-  };
+  /* ── Resolve how many coins to award from dollar amount ── */
+  const resolveCoins = () => dollarToCoins(customAmount);
 
   /* ── Main upload handler ──
      1. Sends file + userId + coinsToAward + coinsExpiresAt to backend
@@ -607,8 +593,7 @@ export default function MembersDataPage() {
         );
         setParsed(null);
         setFileError("");
-        setTierIdx(0);
-        setCustomCoins("");
+        setCustomAmount("");
         fetchUserHistory(selectedUser.id);
         fetchUsers(); // ← refreshes coinBalance badge in the sidebar
       } else {
@@ -650,7 +635,14 @@ export default function MembersDataPage() {
   const successMessage = (() => {
     const base = `Data saved to ${selectedUser?.firstName} ${selectedUser?.lastName}'s account.`;
     if (!lastAward) return base;
-    return `${base} 🪙 ${lastAward.coins} coins credited to their wallet — valid until ${lastAward.expiry.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}.`;
+    return (
+      <>
+        {base}{" "}
+        <img src="/images/Coin_CHS.png" alt="coin" className="inline w-3.5 h-3.5 object-contain align-middle" />{" "}
+        {lastAward.coins} coins credited to their wallet — valid until{" "}
+        {lastAward.expiry.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}.
+      </>
+    );
   })();
 
   /* Live coin balance for the currently selected user (updated after upload) */
@@ -748,7 +740,7 @@ export default function MembersDataPage() {
                             {/* Coin balance — always visible, updates live after upload */}
                             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
                               style={{ background: "#fef9c3", color: GOLD }}>
-                              🪙 {user.coinBalance ?? 0}
+                              <img src="/images/Coin_CHS.png" alt="coin" className="inline w-3.5 h-3.5 object-contain align-middle" /> {user.coinBalance ?? 0}
                             </span>
                           </div>
                         </div>
@@ -791,7 +783,7 @@ export default function MembersDataPage() {
                       {/* Live wallet balance — updates immediately after a successful upload */}
                       <div className="flex items-center gap-1.5 mt-1">
                         <span className="text-xs font-extrabold" style={{ color: GOLD }}>
-                          🪙 Wallet Balance: {liveBalance} coins
+                          <img src="/images/Coin_CHS.png" alt="coin" className="inline w-4 h-4 object-contain align-middle" /> Wallet Balance: {liveBalance} coins
                         </span>
                       </div>
                     </div>
@@ -813,8 +805,7 @@ export default function MembersDataPage() {
                       onUpload={handleUpload}
                       uploadLabel={`Upload & Credit Coins → ${selectedUser.firstName} ${selectedUser.lastName}`}
                       successMessage={successMessage}
-                      tierIdx={tierIdx} setTierIdx={setTierIdx}
-                      customCoins={customCoins} setCustomCoins={setCustomCoins}
+                      customAmount={customAmount} setCustomAmount={setCustomAmount}
                     />
                   </div>
 

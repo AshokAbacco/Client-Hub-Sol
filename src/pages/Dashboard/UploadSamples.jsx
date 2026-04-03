@@ -4,17 +4,23 @@ import Papa from "papaparse";
 import {
   Upload, FileSpreadsheet, FileText, FilePen, AlertTriangle,
   CheckCircle2, Loader2, Lightbulb, Lock, Zap,
-  History, Trash2, Eye, X,
+  History, Trash2, Eye, X, Globe,
 } from "lucide-react";
-// import axios from "axios";
 import PageLayout from "../../Components/PageLayout";
 
 const NAVY   = "#0f1f5c";
 const ACCENT = "#1d4ed8";
 const LIGHT  = "#f0f4ff";
 
-// const API_BASE_URL = import.meta.env.VITE_API_URL;
 import { getSampleDataPublic, getMySamples, deleteSample, uploadSample } from "../../api";
+
+// ─── Website options ──────────────────────────────────────────────────────────
+const WEBSITE_OPTIONS = [
+  { value: "ibsoln",            label: "ibsoln.com",            color: "#1d4ed8", bg: "#eff6ff", border: "#bfdbfe" },
+  { value: "clienthub",         label: "clienthubsolutions.com", color: "#7c3aed", bg: "#f5f3ff", border: "#ddd6fe" },
+  { value: "worldconnectleads", label: "worldconnectleads.com",  color: "#0369a1", bg: "#f0f9ff", border: "#bae6fd" },
+];
+
 /* ─── Data Preview Modal ──────────────────────────────────── */
 function DataPreviewModal({ sample, onClose }) {
   const [loading, setLoading] = useState(true);
@@ -171,11 +177,83 @@ function DataPreviewModal({ sample, onClose }) {
   );
 }
 
+/* ─── Website Selector ───────────────────────────────────────── */
+function WebsiteSelector({ value, onChange }) {
+  return (
+    <div>
+      <h2 className="text-base font-extrabold text-gray-800 mb-1 flex items-center gap-2">
+        <span
+          className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-black"
+          style={{ background: ACCENT }}
+        >
+          <Globe size={14} />
+        </span>
+        Select Website
+      </h2>
+      <p className="text-xs text-gray-400 ml-9 mb-3">
+        Choose which site this file will appear on
+      </p>
+
+      <div className="grid grid-cols-1 gap-2.5">
+        {WEBSITE_OPTIONS.map((opt) => {
+          const isSelected = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => onChange(opt.value)}
+              className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-all cursor-pointer"
+              style={{
+                borderColor:       isSelected ? opt.color      : "#e2e8f0",
+                background:        isSelected ? opt.bg         : "#fff",
+                boxShadow:         isSelected ? `0 0 0 3px ${opt.color}22` : "none",
+              }}
+            >
+              <div
+                className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                style={{ background: opt.bg, border: `1.5px solid ${opt.border}` }}
+              >
+                <Globe size={15} style={{ color: opt.color }} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p
+                  className="text-sm font-bold truncate"
+                  style={{ color: isSelected ? opt.color : "#374151" }}
+                >
+                  {opt.label}
+                </p>
+                <p className="text-[10px] text-gray-400 mt-0.5">
+                  {opt.value === "ibsoln"            && "IBS main portal"}
+                  {opt.value === "clienthub"         && "Client Hub Solutions portal"}
+                  {opt.value === "worldconnectleads" && "World Connect Leads portal"}
+                </p>
+              </div>
+              {/* Radio indicator */}
+              <div
+                className="w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0"
+                style={{ borderColor: isSelected ? opt.color : "#cbd5e1" }}
+              >
+                {isSelected && (
+                  <div
+                    className="w-2 h-2 rounded-full"
+                    style={{ background: opt.color }}
+                  />
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /* ─── Upload Zone ────────────────────────────────────────────── */
 function UploadZone({
   parsed, setParsed, uploading, success, uploadErr, setUploadErr,
   dragging, setDragging, parsing, setParsing, fileError, setFileError,
   onUpload, uploadLabel, successMessage,
+  website, onWebsiteChange,
   children
 }) {
   const inputRef = useRef();
@@ -226,8 +304,11 @@ function UploadZone({
   const onDrop      = (e) => { e.preventDefault(); setDragging(false); processFile(e.dataTransfer.files[0]); };
   const previewRows = parsed?.rows.slice(0, 5) ?? [];
 
+  // Find selected website label for the success/upload button display
+  const selectedSite = WEBSITE_OPTIONS.find((o) => o.value === website);
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* success banner */}
       {success && (
         <div
@@ -244,11 +325,14 @@ function UploadZone({
 
       {children}
 
-      {/* Step 1: drop zone */}
+      {/* Step 1: Website selector */}
+      <WebsiteSelector value={website} onChange={onWebsiteChange} />
+
+      {/* Step 2: drop zone */}
       <div>
         <h2 className="text-base font-extrabold text-gray-800 mb-1 flex items-center gap-2">
           <span className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-black"
-            style={{ background: ACCENT }}>1</span>
+            style={{ background: ACCENT }}>2</span>
           Choose Your File
         </h2>
         <p className="text-xs text-gray-400 ml-9 mb-3">Drag & drop or click to browse</p>
@@ -327,17 +411,28 @@ function UploadZone({
         </div>
       </div>
 
-      {/* Step 2: preview + upload */}
+      {/* Step 3: preview + upload */}
       {parsed && (
         <div style={{ animation: "fadeUp .35s ease both" }}>
           <h2 className="text-base font-extrabold text-gray-800 mb-1 flex items-center gap-2">
             <span className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-black"
-              style={{ background: ACCENT }}>2</span>
+              style={{ background: ACCENT }}>3</span>
             Confirm & Upload
           </h2>
           <p className="text-xs text-gray-400 ml-9 mb-3">Review the preview, then click Upload</p>
 
-          <div className="rounded-2xl overflow-hidden border border-blue-100 shadow-sm mt-4">
+          {/* Website badge reminder */}
+          {selectedSite && (
+            <div
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border mb-4 text-sm font-semibold"
+              style={{ background: selectedSite.bg, borderColor: selectedSite.border, color: selectedSite.color }}
+            >
+              <Globe size={14} />
+              Will be visible on: <strong>{selectedSite.label}</strong>
+            </div>
+          )}
+
+          <div className="rounded-2xl overflow-hidden border border-blue-100 shadow-sm mt-2">
             <div
               style={{ background: `linear-gradient(90deg, ${NAVY} 0%, ${ACCENT} 100%)` }}
               className="px-5 py-3 flex items-center gap-2"
@@ -413,6 +508,9 @@ export default function UploadSamplesPage() {
   const [previewItem, setPreviewItem] = useState(null);
   const [deletingId,  setDeletingId]  = useState(null);
 
+  // ── website selection (defaults to ibsoln) ───────────────────
+  const [website, setWebsite] = useState("ibsoln");
+
   const fetchHistory = useCallback(async () => {
     const token = localStorage.getItem("token");
     if (!token) return;
@@ -420,7 +518,6 @@ export default function UploadSamplesPage() {
       setHistoryLoad(true);
       setHistoryErr("");
       const res = await getMySamples(token);
-
       if (res.data.success) setHistory(res.data.data);
       else setHistoryErr(res.data.message || "Failed to load history");
     } catch (err) {
@@ -439,7 +536,6 @@ export default function UploadSamplesPage() {
     try {
       setDeletingId(id);
       await deleteSample(id, token);
-
       setHistory((prev) => prev.filter((s) => s.id !== id));
     } catch (err) {
       console.error("Delete failed", err);
@@ -456,7 +552,8 @@ export default function UploadSamplesPage() {
       setUploading(true);
       setUploadErr("");
       const formData = new FormData();
-      formData.append("file", parsed.file);
+      formData.append("file",    parsed.file);
+      formData.append("website", website);        // ← send website tag to backend
       const res = await uploadSample(formData, token);
       if (res.data.success) {
         setSuccess(true);
@@ -479,6 +576,9 @@ export default function UploadSamplesPage() {
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
+
+  // Find selected site option for history badge
+  const getSiteBadge = (siteValue) => WEBSITE_OPTIONS.find((o) => o.value === siteValue);
 
   return (
     <PageLayout>
@@ -517,7 +617,7 @@ export default function UploadSamplesPage() {
                 <span style={{ color: "#60a5fa" }}>Data Files</span>
               </h1>
               <p className="text-blue-200 text-base max-w-lg leading-relaxed">
-                Upload your Excel or CSV files to make them available as shared sample data in the Explorer.
+                Upload your Excel or CSV files and assign them to the correct website — each site shows only its own samples.
               </p>
             </div>
           </div>
@@ -537,8 +637,10 @@ export default function UploadSamplesPage() {
                 parsing={parsing} setParsing={setParsing}
                 fileError={fileError} setFileError={setFileError}
                 onUpload={handleUpload}
-                uploadLabel={`Upload "${parsed?.filename}" to Samples`}
-                successMessage={<>It's now available in the <a href="/samples" className="underline font-semibold">Samples Explorer</a>.</>}
+                uploadLabel={parsed ? `Upload "${parsed.filename}" → ${WEBSITE_OPTIONS.find(o => o.value === website)?.label}` : ""}
+                successMessage={<>File is now live on <strong>{WEBSITE_OPTIONS.find(o => o.value === website)?.label}</strong>.</>}
+                website={website}
+                onWebsiteChange={setWebsite}
               />
             </div>
 
@@ -547,19 +649,39 @@ export default function UploadSamplesPage() {
               <div className="bg-white rounded-2xl border border-blue-100 p-5 shadow-sm space-y-3">
                 <h3 className="text-sm font-bold text-gray-700 mb-2">Upload Info</h3>
                 <div className="flex items-center gap-3 text-sm text-gray-600"><Lock size={16} className="text-blue-500" /><span>Files stored securely on server</span></div>
-                <div className="flex items-center gap-3 text-sm text-gray-600"><Zap size={16} className="text-blue-500" /><span>Instantly appears in Explorer</span></div>
+                <div className="flex items-center gap-3 text-sm text-gray-600"><Zap size={16} className="text-blue-500" /><span>Instantly appears on selected site</span></div>
+                <div className="flex items-center gap-3 text-sm text-gray-600"><Globe size={16} className="text-purple-500" /><span>3 websites supported</span></div>
                 <div className="flex items-center gap-3 text-sm text-gray-600"><FileSpreadsheet size={16} className="text-green-600" /><span>XLSX, XLS, CSV, TXT supported</span></div>
               </div>
+
+              {/* Website legend */}
+              <div className="bg-white rounded-2xl border border-blue-100 p-5 shadow-sm">
+                <h3 className="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2">
+                  <Globe size={14} className="text-blue-500" /> Website Guide
+                </h3>
+                <div className="space-y-2">
+                  {WEBSITE_OPTIONS.map((opt) => (
+                    <div key={opt.value} className="flex items-center gap-2.5 text-xs">
+                      <span
+                        className="w-2 h-2 rounded-full flex-shrink-0"
+                        style={{ background: opt.color }}
+                      />
+                      <span className="font-semibold" style={{ color: opt.color }}>{opt.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               <div className="rounded-2xl p-5 border border-blue-100" style={{ background: LIGHT }}>
                 <h3 className="text-sm font-bold text-blue-800 mb-3 flex items-center gap-2">
                   <Lightbulb size={15} className="text-blue-500" /> Tips for Best Results
                 </h3>
                 <ul className="space-y-2 text-xs text-blue-700">
                   {[
+                    "Select the correct website before uploading",
                     "Ensure the first row contains column headers",
                     "Remove merged cells from Excel before uploading",
                     "CSV files should use comma or semicolon as delimiter",
-                    "TXT files should be tab- or comma-separated",
                     "Large files (10k+ rows) may take a few seconds",
                   ].map((t, i) => (
                     <li key={i} className="flex gap-2"><span className="text-blue-400 flex-shrink-0">▸</span> {t}</li>
@@ -598,18 +720,37 @@ export default function UploadSamplesPage() {
                 </div>
               ) : (
                 history.map((item) => {
-                  const isCSV = item.originalName?.match(/\.(csv|txt)$/i);
+                  const isCSV  = item.originalName?.match(/\.(csv|txt)$/i);
+                  const badge  = getSiteBadge(item.website);
                   return (
                     <div
                       key={item.id}
                       className="group flex items-center gap-3 px-4 py-3 hover:bg-blue-50/60 transition-colors cursor-pointer"
                       onClick={() => setPreviewItem(item)}
                     >
-                      {isCSV ? <FileText size={20} className="text-blue-400 flex-shrink-0" /> : <FileSpreadsheet size={20} className="text-green-600 flex-shrink-0" />}
+                      {isCSV
+                        ? <FileText size={20} className="text-blue-400 flex-shrink-0" />
+                        : <FileSpreadsheet size={20} className="text-green-600 flex-shrink-0" />
+                      }
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-semibold text-gray-800 truncate">{item.originalName}</p>
-                        <p className="text-[10px] text-gray-400">{item.rowCount} rows · {item.colCount} cols · {fmtSize(item.fileSize)}</p>
-                        <p className="text-[10px] text-gray-300">{new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
+                        <p className="text-[10px] text-gray-400">
+                          {item.rowCount} rows · {item.colCount} cols · {fmtSize(item.fileSize)}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <p className="text-[10px] text-gray-300">
+                            {new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          </p>
+                          {/* Website badge */}
+                          {badge && (
+                            <span
+                              className="text-[9px] font-bold px-1.5 py-0.5 rounded"
+                              style={{ background: badge.bg, color: badge.color, border: `1px solid ${badge.border}` }}
+                            >
+                              {badge.label}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                         <button onClick={(e) => { e.stopPropagation(); setPreviewItem(item); }}

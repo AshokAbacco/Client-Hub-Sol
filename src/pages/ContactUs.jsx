@@ -47,7 +47,7 @@ export default function ContactPage() {
       fd.append("_captcha", "false");
       fd.append("_template", "table");
 
-      const res = await fetch("https://formsubmit.co/info@clienthubsolutions.com", {
+      const res = await fetch("https://formsubmit.co/sales@clienthubsolution.com", {
         method: "POST",
         body: fd,
       });
@@ -98,8 +98,8 @@ export default function ContactPage() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12, marginBottom: 24 }}>
           {[
             { icon: <MapPin size={17} color="#2563eb" />, label: "Address", text: "3559 Silverside Rd, Suite 350\nWilmington, DE 19810 USA" },
-            { icon: <Phone size={17} color="#2563eb" />, label: "Phone", text: "+1 302-297-5898" },
-            { icon: <Mail size={17} color="#2563eb" />, label: "Email", text: "info@clienthubsolutions.com", link: "mailto:info@clienthubsolutions.com" },
+            { icon: <Phone size={17} color="#2563eb" />, label: "Phone", isPhone: true },
+            { icon: <Mail size={17} color="#2563eb" />, label: "Email", text: "sales@clienthubsolution.com", link: "mailto:sales@clienthubsolution.com" },
             // { icon: <Clock size={17} color="#2563eb" />, label: "Hours", text: "Mon–Fri 9AM–6PM\nSat 10AM–4PM" },
           ].map((c, i) => (
             <div key={i} style={{ background: "#fff", border: "1px solid #e8f0fe", borderRadius: 12, padding: "18px 16px", display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -108,7 +108,18 @@ export default function ContactPage() {
               </div>
               <div>
                 <p style={{ fontSize: 11, fontWeight: 600, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 4 }}>{c.label}</p>
-                {c.link
+                {c.isPhone ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <a href="tel:+13025202330" style={{ fontSize: 13, color: "#334155", textDecoration: "none", display: "flex", alignItems: "center", gap: 6, lineHeight: 1.5 }}>
+                      <span>+1 302-520-2330</span>
+                      <span style={{ fontSize: 10, background: "#eff6ff", color: "#2563eb", borderRadius: 4, padding: "1px 6px", fontWeight: 600 }}>CALL</span>
+                    </a>
+                    <a href="https://wa.me/12027738903" target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "#334155", textDecoration: "none", display: "flex", alignItems: "center", gap: 6, lineHeight: 1.5 }}>
+                      <span>+1 202-773-8903</span>
+                      <span style={{ fontSize: 10, background: "#dcfce7", color: "#16a34a", borderRadius: 4, padding: "1px 6px", fontWeight: 600 }}>WHATSAPP</span>
+                    </a>
+                  </div>
+                ) : c.link
                   ? <a href={c.link} style={{ fontSize: 13, color: "#2563eb", textDecoration: "none", wordBreak: "break-all", lineHeight: 1.5 }}>{c.text}</a>
                   : <p style={{ fontSize: 13, color: "#334155", lineHeight: 1.6, whiteSpace: "pre-line" }}>{c.text}</p>}
               </div>
@@ -232,8 +243,8 @@ export default function ContactPage() {
 
         <p style={{ textAlign: "center", fontSize: 13, color: "#94a3b8", paddingTop: 28 }}>
           Or email us directly at{" "}
-          <a href="mailto:info@clienthubsolutions.com" style={{ color: "#2563eb", fontWeight: 500, textDecoration: "none" }}>
-            info@clienthubsolutions.com
+          <a href="mailto:sales@clienthubsolution.com" style={{ color: "#2563eb", fontWeight: 500, textDecoration: "none" }}>
+            sales@clienthubsolution.com
           </a>
         </p>
       </div>

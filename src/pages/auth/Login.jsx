@@ -9,6 +9,11 @@ import { registerUser, loginUser } from "../../api.js";
 const NAVY   = "#0f1f5c";
 const ACCENT = "#1d4ed8";
 
+// ─────────────────────────────────────────────────────────────
+// WEBSITE IDENTIFIER — this file is for the CHS deployment
+// ─────────────────────────────────────────────────────────────
+const WEBSITE_ID = "CHS";
+
 const iconStyle = {
   position: "absolute", left: 14, top: "50%",
   transform: "translateY(-50%)", color: "#93c5fd", pointerEvents: "none",
@@ -39,7 +44,6 @@ function CTAPanel({ isLogin, onGoRegister, onGoLogin }) {
           {isLogin ? "Hello Friend!" : "Welcome Back!"}
         </h2>
         <div style={{ width:32,height:3,background:"rgba(255,255,255,0.5)",borderRadius:2,margin:"0 auto 16px" }} />
-        {/* Referral reward teaser shown on the register CTA panel */}
         {isLogin && (
           <div style={{ background:"rgba(251,191,36,0.18)", border:"1px solid rgba(251,191,36,0.4)", borderRadius:12, padding:"10px 14px", marginBottom:20 }}>
             <p style={{ color:"#fde68a", fontSize:12, fontWeight:700, margin:0 }}>🪙 Referral Bonus</p>
@@ -90,20 +94,11 @@ export default function AuthApp() {
     setError("");
     setSuccess("");
 
-    if (!email || !password) {
-      setError("Please fill in all required fields.");
-      return;
-    }
+    if (!email || !password) { setError("Please fill in all required fields."); return; }
 
     if (!isLogin) {
-      if (!firstName || !lastName) {
-        setError("Please enter your first and last name.");
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError("Passwords do not match.");
-        return;
-      }
+      if (!firstName || !lastName) { setError("Please enter your first and last name."); return; }
+      if (password !== confirmPassword) { setError("Passwords do not match."); return; }
     }
 
     setLoading(true);
@@ -116,13 +111,15 @@ export default function AuthApp() {
         localStorage.setItem("user", JSON.stringify(user));
         navigate("/dashboard");
       } else {
-        // Pass referralCode (optional) to backend
         await registerUser({
-          firstName, lastName, email, password,
+          firstName,
+          lastName,
+          email,
+          password,
+          website: WEBSITE_ID,   // ← "CHS" stored in DB
           ...(referralCode.trim() ? { referralCode: referralCode.trim().toUpperCase() } : {})
         });
 
-        // Show success with referral reward hint if code was provided
         const msg = referralCode.trim()
           ? "Account created! 🪙 200 coins have been added for using a referral code. Please sign in."
           : "Registration successful. Please sign in.";
@@ -173,65 +170,53 @@ export default function AuthApp() {
         }
         @keyframes cardIn {
           from { opacity:0; transform:translateY(28px) scale(.97); }
-          to   { opacity:1; transform:translateY(0) scale(1); }
+          to   { opacity:1; transform:translateY(0)    scale(1);   }
         }
         .auth-input {
-          width:100%; border:1.5px solid #dbeafe; border-radius:12px;
-          padding:13px 44px; color:${NAVY}; font-size:14px; font-family:inherit;
-          outline:none; background:#f8faff;
-          transition:border-color .2s, box-shadow .2s, background .2s;
+          width:100%; padding:11px 14px; border-radius:10px;
+          border:1.5px solid #bfdbfe; outline:none;
+          font-size:13.5px; font-family:inherit; color:#1e293b;
+          background:#f8faff; transition:border-color .2s,box-shadow .2s;
         }
-        .auth-input::placeholder { color:#94a3b8; }
-        .auth-input:focus {
-          border-color:${ACCENT}; background:#fff;
-          box-shadow:0 0 0 3.5px rgba(29,78,216,0.12);
-        }
+        .auth-input:focus { border-color:#1d4ed8; box-shadow:0 0 0 3px rgba(29,78,216,0.10); background:#fff; }
         .referral-input {
-          width:100%; border:1.5px solid #fde68a; border-radius:12px;
-          padding:13px 44px; color:#92400e; font-size:14px; font-family:inherit;
-          font-weight:700; letter-spacing:.06em; text-transform:uppercase;
-          outline:none; background:#fffbeb;
-          transition:border-color .2s, box-shadow .2s, background .2s;
+          width:100%; padding:11px 14px; border-radius:10px;
+          border:1.5px solid #fde68a; outline:none;
+          font-size:13px; font-family:inherit; color:#78350f;
+          background:#fffbeb; letter-spacing:.05em; font-weight:600;
+          transition:border-color .2s,box-shadow .2s;
         }
-        .referral-input::placeholder { color:#d97706; font-weight:500; letter-spacing:normal; text-transform:none; }
-        .referral-input:focus {
-          border-color:#f59e0b; background:#fff;
-          box-shadow:0 0 0 3.5px rgba(245,158,11,0.15);
-        }
+        .referral-input:focus { border-color:#d97706; box-shadow:0 0 0 3px rgba(217,119,6,0.12); }
         .primary-btn {
-          width:100%; padding:14px; border-radius:12px; border:none; cursor:pointer;
-          font-size:15px; font-weight:700; font-family:inherit; letter-spacing:.04em;
-          color:#fff; background:linear-gradient(90deg,${NAVY} 0%,${ACCENT} 100%);
-          box-shadow:0 4px 20px rgba(29,78,216,0.35);
-          transition:transform .15s, box-shadow .15s;
+          width:100%; padding:12px 20px; border-radius:12px; border:none;
+          background:linear-gradient(135deg,#0f1f5c 0%,#1d4ed8 100%);
+          color:#fff; font-size:14px; font-weight:700; font-family:inherit;
           display:flex; align-items:center; justify-content:center; gap:8px;
+          transition:opacity .2s,transform .15s;
         }
-        .primary-btn:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 8px 28px rgba(29,78,216,0.50); }
-        .primary-btn:active:not(:disabled) { transform:translateY(0); }
+        .primary-btn:hover:not(:disabled) { opacity:.9; transform:translateY(-1px); }
         .outline-btn {
-          padding:12px 32px; border-radius:99px; border:2px solid rgba(255,255,255,0.7);
-          background:transparent; cursor:pointer; color:#fff; font-weight:700;
-          font-size:14px; font-family:inherit; letter-spacing:.04em;
-          transition:all .2s; position:relative; z-index:1;
+          padding:11px 32px; border-radius:50px; border:2px solid rgba(255,255,255,0.7);
+          background:transparent; color:#fff; font-size:13px; font-weight:700;
+          font-family:inherit; cursor:pointer; letter-spacing:.04em;
+          transition:background .2s,color .2s;
         }
-        .outline-btn:hover { background:rgba(255,255,255,0.15); border-color:#fff; }
+        .outline-btn:hover { background:rgba(255,255,255,0.15); }
       `}</style>
 
-      {["sc1","sc2","sc3","sc4","sc5","sc6","sc7","sc8","sc9"].map(c => (
-        <div key={c} className={`sc ${c}`} />
-      ))}
+      {[1,2,3,4,5,6,7,8,9].map(n => <div key={n} className={`sc sc${n}`}/>)}
 
       <div className="auth-wrapper">
 
-        {/* CTA — left side on login */}
         {isLogin && (
           <CTAPanel isLogin={isLogin} onGoRegister={goRegister} onGoLogin={goLogin} />
         )}
 
         {/* ── Form panel ── */}
         <div style={{ flex:1, background:"#ffffff", padding:"44px 48px", display:"flex", flexDirection:"column", justifyContent:"center", overflowY:"auto" }}>
+          {/* ── CHS branding ── */}
           <div style={{ fontSize:16, fontWeight:700, color:NAVY, letterSpacing:".04em", marginBottom:22 }}>
-            International Business Solutions
+            CHS Solutions
           </div>
 
           <h1 style={{ color:NAVY, fontWeight:800, fontSize:26, letterSpacing:"-0.02em", marginBottom:6 }}>
@@ -246,23 +231,11 @@ export default function AuthApp() {
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
                 <div style={{ position:"relative" }}>
                   <User size={14} style={iconStyle} />
-                  <input
-                    className="auth-input"
-                    placeholder="First Name"
-                    value={firstName}
-                    onChange={e => setFirstName(e.target.value)}
-                    style={{ paddingLeft:38 }}
-                  />
+                  <input className="auth-input" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} style={{ paddingLeft:38 }} />
                 </div>
                 <div style={{ position:"relative" }}>
                   <User size={14} style={iconStyle} />
-                  <input
-                    className="auth-input"
-                    placeholder="Last Name"
-                    value={lastName}
-                    onChange={e => setLastName(e.target.value)}
-                    style={{ paddingLeft:38 }}
-                  />
+                  <input className="auth-input" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} style={{ paddingLeft:38 }} />
                 </div>
               </div>
             )}
@@ -270,27 +243,13 @@ export default function AuthApp() {
             {/* Email */}
             <div style={{ position:"relative" }}>
               <Mail size={14} style={iconStyle} />
-              <input
-                className="auth-input"
-                type="email"
-                placeholder={isLogin ? "Email" : "Email Address"}
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                style={{ paddingLeft:38 }}
-              />
+              <input className="auth-input" type="email" placeholder={isLogin ? "Email" : "Email Address"} value={email} onChange={e => setEmail(e.target.value)} style={{ paddingLeft:38 }} />
             </div>
 
             {/* Password */}
             <div style={{ position:"relative" }}>
               <Lock size={14} style={iconStyle} />
-              <input
-                className="auth-input"
-                type={showPass ? "text" : "password"}
-                placeholder="Password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                style={{ paddingLeft:38 }}
-              />
+              <input className="auth-input" type={showPass ? "text" : "password"} placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} style={{ paddingLeft:38 }} />
               <button onClick={() => setShowPass(p => !p)} style={eyeBtnStyle}>
                 {showPass ? <EyeOff size={14}/> : <Eye size={14}/>}
               </button>
@@ -300,33 +259,19 @@ export default function AuthApp() {
             {!isLogin && (
               <div style={{ position:"relative" }}>
                 <Lock size={14} style={iconStyle} />
-                <input
-                  className="auth-input"
-                  type={showPass2 ? "text" : "password"}
-                  placeholder="Confirm Password"
-                  value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
-                  style={{ paddingLeft:38 }}
-                />
+                <input className="auth-input" type={showPass2 ? "text" : "password"} placeholder="Confirm Password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} style={{ paddingLeft:38 }} />
                 <button onClick={() => setShowPass2(p => !p)} style={eyeBtnStyle}>
                   {showPass2 ? <EyeOff size={14}/> : <Eye size={14}/>}
                 </button>
               </div>
             )}
 
-            {/* ── Referral Code (register only) ── */}
+            {/* Referral Code */}
             {!isLogin && (
               <div>
                 <div style={{ position:"relative" }}>
                   <Gift size={14} style={{ ...iconStyle, color:"#d97706" }} />
-                  <input
-                    className="referral-input"
-                    placeholder="Referral Code (optional) e.g. IBS-AB-301"
-                    value={referralCode}
-                    onChange={e => setReferralCode(e.target.value)}
-                    style={{ paddingLeft:38 }}
-                    maxLength={20}
-                  />
+                  <input className="referral-input" placeholder="Referral Code (optional) e.g. IBS-AB-301" value={referralCode} onChange={e => setReferralCode(e.target.value)} style={{ paddingLeft:38 }} maxLength={20} />
                 </div>
                 <p style={{ fontSize:11, color:"#92400e", fontWeight:600, marginTop:4, paddingLeft:4 }}>
                   🪙 Enter a referral code to earn 200 coins ($50 value) on sign-up!
@@ -387,7 +332,6 @@ export default function AuthApp() {
           </div>
         </div>
 
-        {/* CTA — right side on register */}
         {!isLogin && (
           <CTAPanel isLogin={isLogin} onGoRegister={goRegister} onGoLogin={goLogin} />
         )}

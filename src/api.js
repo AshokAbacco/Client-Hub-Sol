@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL:"https://international-business-solutions.onrender.com/api",
+  baseURL: import.meta.env.VITE_API_URL || "https://international-business-solutions.onrender.com/api",
 });
 
 // ─── AUTH ────────────────────────────────────────────────────────────────────
@@ -14,16 +14,26 @@ export const getUsers = (token) =>
   API.get("/auth/users", { headers: { Authorization: `Bearer ${token}` } });
 
 // ─── SAMPLES ─────────────────────────────────────────────────────────────────
-// Public list  (used in Samples page)
-export const getAllSamples = () => API.get("/samples/get-all");
+
+// Website identifiers:
+//   "ibsoln"            → ibsoln.com
+//   "clienthub"         → clienthubsolutions.com
+//   "worldconnectleads" → worldconnectleads.com
+
+// Public list filtered by website  (used in Samples page)
+export const getAllSamples = (website = "clienthub") =>
+  API.get(`/samples/get-all?website=${website}`);
 
 // User's own samples  (used in MyProjects & UploadSamples)
 export const getMySamples = (token) =>
   API.get("/samples", { headers: { Authorization: `Bearer ${token}` } });
 
-// Admin – all samples  (used in Dashboard & Projectmembership)
-export const getAllSamplesAdmin = (token) =>
-  API.get("/samples/admin/all", { headers: { Authorization: `Bearer ${token}` } });
+// Admin – all samples, optionally filtered by website  (used in Dashboard & Projectmembership)
+export const getAllSamplesAdmin = (token, website) =>
+  API.get(
+    website ? `/samples/admin/all?website=${website}` : "/samples/admin/all",
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
 
 // Samples uploaded by a specific user  (used in MembersData)
 export const getSamplesByUser = (userId, token) =>

@@ -32,7 +32,7 @@ function CoinBadge({ value, size = 'md' }) {
       className={`inline-flex items-center gap-1 font-extrabold rounded-full ${sizes[size]}`}
       style={{ background: 'linear-gradient(135deg,#fef3c7,#fde68a)', color: '#92400e', border: '1px solid #fcd34d' }}
     >
-      🪙 {Number(value).toLocaleString()}
+      <img src="/images/Coin_CHS.png" alt="coin" className="w-4 h-4 object-contain" /> {Number(value).toLocaleString()}
     </span>
   )
 }
@@ -221,18 +221,18 @@ export default function Reference() {
                 </h1>
                 <p className="text-blue-200 text-sm max-w-md leading-relaxed">
                   Share your unique referral code. Every friend who joins earns you{' '}
-                  <strong className="text-yellow-300">🪙 {coinsPerRef} coins</strong>{' '}
+                  <strong className="text-yellow-300"><img src="/images/Coin_CHS.png" alt="coin" className="inline w-4 h-4 object-contain align-middle" /> {coinsPerRef} coins</strong>{' '}
                   worth <strong className="text-yellow-300">${(coinsPerRef * COIN_TO_USD).toFixed(2)}</strong>.
                 </p>
               </div>
 
               <div className="rounded-3xl p-6 min-w-[220px] text-center" style={{ background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.2)', animation: 'fadeUp .55s ease both' }}>
                 <p className="text-blue-200 text-xs font-bold uppercase tracking-widest mb-2">Your Coin Balance</p>
-                <div className="text-5xl font-black text-white mb-1">🪙 {data.coins.toLocaleString()}</div>
+                <div className="text-5xl font-black text-white mb-1 flex items-center justify-center gap-2"><img src="/images/Coin_CHS.png" alt="coin" className="w-15 h-15 object-contain" /> {data.coins.toLocaleString()}</div>
                 <p className="text-yellow-300 text-xs font-bold mt-2">≈ ${usdVal} USD</p>
                 <div className="mt-4 flex gap-2 justify-center text-[11px]">
                   <span className="bg-white/15 text-white px-2.5 py-1 rounded-full font-bold">{data.totalReferred} referrals</span>
-                  <span className="bg-white/15 text-white px-2.5 py-1 rounded-full font-bold">🪙 {data.totalEarned.toLocaleString()} earned</span>
+                  <span className="bg-white/15 text-white px-2.5 py-1 rounded-full font-bold flex items-center gap-1"><img src="/images/Coin_CHS.png" alt="coin" className="inline w-3.5 h-3.5 object-contain" /> {data.totalEarned.toLocaleString()} earned</span>
                 </div>
               </div>
             </div>
@@ -244,7 +244,7 @@ export default function Reference() {
 
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <StatCard icon={Gift}       label="Current Balance" value={`🪙 ${data.coins.toLocaleString()}`}      color={GOLD}    delay={0}    />
+            <StatCard icon={Gift}       label="Current Balance" value={<span className="flex items-center gap-1.5"><img src="/images/Coin_CHS.png" alt="coin" className="w-6 h-6 object-contain" />{data.coins.toLocaleString()}</span>}      color={GOLD}    delay={0}    />
             <StatCard icon={Users}      label="Total Referred"  value={data.totalReferred} sub="people joined"   color={ACCENT}  delay={0.05} />
             <StatCard icon={DollarSign} label="USD Value"       value={`$${usdVal}`}        sub="1 coin = $0.25" color="#16a34a" delay={0.1}  />
           </div>
@@ -257,7 +257,7 @@ export default function Reference() {
               </div>
               <div>
                 <p className="font-extrabold text-gray-800 text-sm">Your Referral Link &amp; Code</p>
-                <p className="text-xs text-gray-400">Share to earn 🪙{coinsPerRef} coins (${(coinsPerRef * COIN_TO_USD).toFixed(0)}) per sign-up</p>
+                <p className="text-xs text-gray-400">Share to earn <img src="/images/Coin_CHS.png" alt="coin" className="inline w-3.5 h-3.5 object-contain align-middle" />{coinsPerRef} coins (${(coinsPerRef * COIN_TO_USD).toFixed(0)}) per sign-up</p>
               </div>
             </div>
 
@@ -321,7 +321,7 @@ export default function Reference() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-100 bg-white">
               <div className="px-6 py-5 text-center">
-                <p className="text-3xl font-black text-gray-800 mb-1">🪙 {data.coins.toLocaleString()}</p>
+                <p className="text-3xl font-black text-gray-800 mb-1 flex items-center justify-center gap-2"><img src="/images/Coin_CHS.png" alt="coin" className="w-7 h-7 object-contain" /> {data.coins.toLocaleString()}</p>
                 <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">Total Coins</p>
                 <p className="text-[11px] text-gray-300 mt-1">1 coin = $0.25 USD</p>
               </div>
@@ -344,7 +344,7 @@ export default function Reference() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
               {[
                 { step: '01', icon: Share2, title: 'Share Your Code',  desc: `Copy your code (${data.referralCode}) and share it with friends or on social media.` },
-                { step: '02', icon: Users,  title: 'Friend Registers', desc: `When someone enters your code during registration, you earn 🪙${coinsPerRef} coins instantly.` },
+                { step: '02', icon: Users,  title: 'Friend Registers', desc: `When someone enters your code during registration, you earn ${coinsPerRef} coins instantly.` },
                 { step: '03', icon: Gift,   title: 'Earn $50 Value',   desc: '200 coins = $50 in value. Use coins to unlock premium data packages.' },
               ].map(({ step, icon: Icon, title, desc }) => (
                 <div key={step} className="flex gap-4">
@@ -426,7 +426,7 @@ export default function Reference() {
 
                 <div className="px-5 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
                   <p className="text-xs text-gray-400">
-                    Total earned from referrals: <strong className="text-gray-700">🪙 {data.totalEarned.toLocaleString()}</strong>
+                    Total earned from referrals: <strong className="text-gray-700 inline-flex items-center gap-1"><img src="/images/Coin_CHS.png" alt="coin" className="inline w-3.5 h-3.5 object-contain align-middle" /> {data.totalEarned.toLocaleString()}</strong>
                   </p>
                   <p className="text-xs text-gray-400">≈ ${totalEarnedUSD} USD</p>
                 </div>
@@ -439,10 +439,10 @@ export default function Reference() {
               className="bg-white rounded-3xl border-2 border-dashed border-blue-100 flex flex-col items-center justify-center py-16 px-6 text-center"
               style={{ animation: 'fadeUp .5s ease .4s both' }}
             >
-              <div className="text-5xl mb-4">🪙</div>
+              <div className="mb-4"><img src="/images/Coin_CHS.png" alt="coin" className="w-14 h-14 object-contain mx-auto" /></div>
               <h3 className="font-extrabold text-gray-700 text-lg mb-2">No referrals yet</h3>
               <p className="text-sm text-gray-400 max-w-sm mb-6">
-                Share your code <strong className="text-yellow-700">{data.referralCode}</strong> — earn 🪙{coinsPerRef} coins (${(coinsPerRef * COIN_TO_USD).toFixed(0)}) for every friend who joins!
+                Share your code <strong className="text-yellow-700">{data.referralCode}</strong> — earn <img src="/images/Coin_CHS.png" alt="coin" className="inline w-3.5 h-3.5 object-contain align-middle" />{coinsPerRef} coins (${(coinsPerRef * COIN_TO_USD).toFixed(0)}) for every friend who joins!
               </p>
               <button
                 onClick={handleShare}

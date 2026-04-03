@@ -53,9 +53,9 @@ const coreValues = [
 ];
 
 const team = [
-  { name: "Sales Person",  role: "craig.parker@clienthubsolutions.com",  initials: "CP" },
-  { name: "Sales Manager", role: "kevin.carter@clienthubsolutions.com",  initials: "KC" },
-  { name: "Enquire",       role: "sales@clienthubsolutions.com",           initials: "CHS" },
+  { name: "Sales Person",  role: "craig.parker@clienthubsolution.com",  initials: "CP" },
+  { name: "Sales Manager", role: "kevin.carter@clienthubsolution.com",  initials: "KC" },
+  { name: "Enquire",       role: "sales@clienthubsolution.com",           initials: "CHS" },
 ];
 
 /* ─── Styles ─────────────────────────────────────────── */

@@ -1,3 +1,4 @@
+// src/pages/Dashboard/Projectmembership.jsx
 import { useState, useEffect, useCallback } from "react";
 import {
   MapPin, Phone, Mail, Globe, Users, X, Search,
@@ -307,21 +308,85 @@ function DataPreviewModal({ sample, onClose }) {
         </div>
 
         {data && filtered.length > PAGE_SIZE && (
-          <div className="flex items-center justify-between px-6 py-3 bg-gray-50 border-t border-gray-100">
-            <p className="text-xs text-gray-400">
-              {Math.min((page - 1) * PAGE_SIZE + 1, filtered.length)}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}
-            </p>
-            <div className="flex items-center gap-1">
-              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
-                className="px-3 py-1 rounded text-xs text-gray-500 hover:bg-blue-100 disabled:opacity-30">Prev</button>
-              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                const s = Math.max(1, Math.min(page - 2, totalPages - 4)); const pg = s + i;
-                return <button key={pg} onClick={() => setPage(pg)}
-                  className="px-3 py-1 rounded text-xs font-semibold transition"
-                  style={pg === page ? { background: ACCENT, color: "#fff" } : { color: "#6b7280" }}>{pg}</button>;
-              })}
-              <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-                className="px-3 py-1 rounded text-xs text-gray-500 hover:bg-blue-100 disabled:opacity-30">Next</button>
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            padding: "12px 20px", borderTop: "1px solid #f1f5f9",
+            background: "#f8fafc", flexWrap: "wrap", gap: 8,
+          }}>
+            <span style={{ color: "#94a3b8", fontSize: 12 }}>
+              Showing{" "}
+              <strong style={{ color: "#475569" }}>
+                {Math.min((page - 1) * PAGE_SIZE + 1, filtered.length)}–{Math.min(page * PAGE_SIZE, filtered.length)}
+              </strong>
+              {" "}of{" "}
+              <strong style={{ color: "#475569" }}>{filtered.length}</strong> rows
+            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+              {/* Previous */}
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: 3,
+                  padding: "5px 11px", borderRadius: 8,
+                  border: "1.5px solid #e2e8f0", background: "#fff",
+                  color: page === 1 ? "#cbd5e1" : "#475569",
+                  fontSize: 12, fontWeight: 600,
+                  cursor: page === 1 ? "not-allowed" : "pointer",
+                  fontFamily: "'DM Sans', sans-serif",
+                }}
+              >
+                ‹ Previous
+              </button>
+
+              {/* Sliding window + dots */}
+              {(() => {
+                const winStart = Math.max(1, Math.min(page - 1, totalPages - 2));
+                const winEnd   = Math.min(winStart + 2, totalPages);
+                const showDots = winEnd < totalPages;
+                const nodes = [];
+                for (let pg = winStart; pg <= winEnd; pg++) {
+                  const isActive = pg === page;
+                  nodes.push(
+                    <button key={pg} onClick={() => setPage(pg)} style={{
+                      width: 30, height: 30, borderRadius: 8,
+                      border: isActive ? "none" : "1.5px solid #e2e8f0",
+                      background: isActive ? ACCENT : "#fff",
+                      color: isActive ? "#fff" : "#475569",
+                      fontSize: 12, fontWeight: isActive ? 800 : 500,
+                      cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
+                      boxShadow: isActive ? "0 2px 8px #2563eb33" : "none",
+                    }}>
+                      {pg}
+                    </button>
+                  );
+                }
+                if (showDots) {
+                  nodes.push(
+                    <span key="dots" style={{ color: "#94a3b8", fontSize: 13, padding: "0 2px", lineHeight: "30px" }}>
+                      ..
+                    </span>
+                  );
+                }
+                return nodes;
+              })()}
+
+              {/* Next */}
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: 3,
+                  padding: "5px 11px", borderRadius: 8,
+                  border: "1.5px solid #e2e8f0", background: "#fff",
+                  color: page === totalPages ? "#cbd5e1" : "#475569",
+                  fontSize: 12, fontWeight: 600,
+                  cursor: page === totalPages ? "not-allowed" : "pointer",
+                  fontFamily: "'DM Sans', sans-serif",
+                }}
+              >
+                Next ›
+              </button>
             </div>
           </div>
         )}
@@ -338,6 +403,9 @@ function UserDataFiles() {
   const [search,       setSearch]       = useState("");
   const [selectedUser, setSelectedUser] = useState(null);
   const [previewItem,  setPreviewItem]  = useState(null);
+  const [currentPage,    setCurrentPage]    = useState(1);
+  const [indivFilePage,  setIndivFilePage]  = useState(1);
+  const FILES_PAGE_SIZE = 10;
 
   const fetchAll = useCallback(async () => {
     const token = localStorage.getItem("token");
@@ -416,7 +484,7 @@ function UserDataFiles() {
         <div className="relative flex-1">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
-            value={search} onChange={(e) => { setSearch(e.target.value); setSelectedUser(null); }}
+            value={search} onChange={(e) => { setSearch(e.target.value); setSelectedUser(null); setCurrentPage(1); }}
             placeholder="Search by user name, email, or filename…"
             className="w-full pl-9 pr-4 py-2.5 text-sm border border-blue-100 rounded-xl bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-200 text-gray-700"
           />
@@ -457,7 +525,7 @@ function UserDataFiles() {
                   const isSelected = selectedUser === uid;
                   const initials   = getInitials(user?.firstName, user?.lastName);
                   return (
-                    <div key={uid} onClick={() => setSelectedUser(isSelected ? null : uid)}
+                    <div key={uid} onClick={() => { setSelectedUser(isSelected ? null : uid); setIndivFilePage(1); }}
                       className="flex items-center gap-3 px-4 py-3 cursor-pointer transition-all"
                       style={{
                         background: isSelected ? "#eff6ff" : "transparent",
@@ -493,36 +561,130 @@ function UserDataFiles() {
                   style={{ gridTemplateColumns: "2fr 1.2fr 0.8fr 0.8fr 1.2fr 80px" }}>
                   <span>File Name</span><span>User</span><span>Rows</span><span>Size</span><span>Uploaded</span><span>Action</span>
                 </div>
-                <div className="divide-y divide-gray-50 max-h-[480px] overflow-y-auto">
-                  {allSamples.map((item) => {
-                    const isCSV    = item.originalName?.match(/\.(csv|txt)$/i);
-                    const initials = getInitials(item.user?.firstName, item.user?.lastName);
-                    return (
-                      <div key={item.id} className="grid items-center px-5 py-3 hover:bg-blue-50/40 transition-colors"
-                        style={{ gridTemplateColumns: "2fr 1.2fr 0.8fr 0.8fr 1.2fr 80px" }}>
-                        <div className="flex items-center gap-2 min-w-0">
-                          {isCSV ? <FileText size={16} className="text-blue-400 flex-shrink-0" /> : <FileSpreadsheet size={16} className="text-green-600 flex-shrink-0" />}
-                          <span className="text-xs font-semibold text-gray-800 truncate">{item.originalName}</span>
-                        </div>
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0"
-                            style={{ background: "#dbeafe", color: ACCENT }}>{initials}</div>
-                          <span className="text-xs text-gray-600 truncate">{item.user?.firstName ?? "—"} {item.user?.lastName ?? ""}</span>
-                        </div>
-                        <span className="text-xs text-gray-500">{item.rowCount?.toLocaleString()}</span>
-                        <span className="text-xs text-gray-400">{fmtSize(item.fileSize)}</span>
-                        <div className="flex items-center gap-1 text-[10px] text-gray-400">
-                          <Calendar size={10} />
-                          {new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                        </div>
-                        <button onClick={() => setPreviewItem(item)}
-                          className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg border border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white transition-all">
-                          <Eye size={11} /> View
-                        </button>
+                {(() => {
+                  const totalFilePages = Math.max(1, Math.ceil(allSamples.length / FILES_PAGE_SIZE));
+                  const safeFP         = Math.min(currentPage, totalFilePages);
+                  const pageFiles      = allSamples.slice((safeFP - 1) * FILES_PAGE_SIZE, safeFP * FILES_PAGE_SIZE);
+                  return (
+                    <>
+                      <div className="divide-y divide-gray-50">
+                        {pageFiles.map((item) => {
+                          const isCSV    = item.originalName?.match(/\.(csv|txt)$/i);
+                          const initials = getInitials(item.user?.firstName, item.user?.lastName);
+                          return (
+                            <div key={item.id} className="grid items-center px-5 py-3 hover:bg-blue-50/40 transition-colors"
+                              style={{ gridTemplateColumns: "2fr 1.2fr 0.8fr 0.8fr 1.2fr 80px" }}>
+                              <div className="flex items-center gap-2 min-w-0">
+                                {isCSV ? <FileText size={16} className="text-blue-400 flex-shrink-0" /> : <FileSpreadsheet size={16} className="text-green-600 flex-shrink-0" />}
+                                <span className="text-xs font-semibold text-gray-800 truncate">{item.originalName}</span>
+                              </div>
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0"
+                                  style={{ background: "#dbeafe", color: ACCENT }}>{initials}</div>
+                                <span className="text-xs text-gray-600 truncate">{item.user?.firstName ?? "—"} {item.user?.lastName ?? ""}</span>
+                              </div>
+                              <span className="text-xs text-gray-500">{item.rowCount?.toLocaleString()}</span>
+                              <span className="text-xs text-gray-400">{fmtSize(item.fileSize)}</span>
+                              <div className="flex items-center gap-1 text-[10px] text-gray-400">
+                                <Calendar size={10} />
+                                {new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                              </div>
+                              <button onClick={() => setPreviewItem(item)}
+                                className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg border border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white transition-all">
+                                <Eye size={11} /> View
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
-                    );
-                  })}
-                </div>
+
+                      {/* Pagination bar */}
+                      {totalFilePages > 1 && (
+                        <div style={{
+                          display: "flex", alignItems: "center", justifyContent: "space-between",
+                          padding: "12px 20px", borderTop: "1px solid #f1f5f9",
+                          background: "#f8fafc", flexWrap: "wrap", gap: 8,
+                        }}>
+                          <span style={{ color: "#94a3b8", fontSize: 12 }}>
+                            Showing{" "}
+                            <strong style={{ color: "#475569" }}>
+                              {Math.min((safeFP - 1) * FILES_PAGE_SIZE + 1, allSamples.length)}–{Math.min(safeFP * FILES_PAGE_SIZE, allSamples.length)}
+                            </strong>
+                            {" "}of{" "}
+                            <strong style={{ color: "#475569" }}>{allSamples.length}</strong> files
+                          </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                            {/* Previous */}
+                            <button
+                              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                              disabled={safeFP === 1}
+                              style={{
+                                display: "inline-flex", alignItems: "center", gap: 3,
+                                padding: "5px 11px", borderRadius: 8,
+                                border: "1.5px solid #e2e8f0", background: "#fff",
+                                color: safeFP === 1 ? "#cbd5e1" : "#475569",
+                                fontSize: 12, fontWeight: 600,
+                                cursor: safeFP === 1 ? "not-allowed" : "pointer",
+                                fontFamily: "'DM Sans', sans-serif",
+                              }}
+                            >
+                              ‹ Previous
+                            </button>
+
+                            {/* Sliding 3-page window + dots */}
+                            {(() => {
+                              const winStart = Math.max(1, Math.min(safeFP - 1, totalFilePages - 2));
+                              const winEnd   = Math.min(winStart + 2, totalFilePages);
+                              const showDots = winEnd < totalFilePages;
+                              const nodes = [];
+                              for (let pg = winStart; pg <= winEnd; pg++) {
+                                const isActive = pg === safeFP;
+                                nodes.push(
+                                  <button key={pg} onClick={() => setCurrentPage(pg)} style={{
+                                    width: 30, height: 30, borderRadius: 8,
+                                    border: isActive ? "none" : "1.5px solid #e2e8f0",
+                                    background: isActive ? ACCENT : "#fff",
+                                    color: isActive ? "#fff" : "#475569",
+                                    fontSize: 12, fontWeight: isActive ? 800 : 500,
+                                    cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
+                                    boxShadow: isActive ? "0 2px 8px #2563eb33" : "none",
+                                  }}>
+                                    {pg}
+                                  </button>
+                                );
+                              }
+                              if (showDots) {
+                                nodes.push(
+                                  <span key="dots" style={{ color: "#94a3b8", fontSize: 13, padding: "0 2px", lineHeight: "30px" }}>
+                                    ..
+                                  </span>
+                                );
+                              }
+                              return nodes;
+                            })()}
+
+                            {/* Next */}
+                            <button
+                              onClick={() => setCurrentPage((p) => Math.min(totalFilePages, p + 1))}
+                              disabled={safeFP === totalFilePages}
+                              style={{
+                                display: "inline-flex", alignItems: "center", gap: 3,
+                                padding: "5px 11px", borderRadius: 8,
+                                border: "1.5px solid #e2e8f0", background: "#fff",
+                                color: safeFP === totalFilePages ? "#cbd5e1" : "#475569",
+                                fontSize: 12, fontWeight: 600,
+                                cursor: safeFP === totalFilePages ? "not-allowed" : "pointer",
+                                fontFamily: "'DM Sans', sans-serif",
+                              }}
+                            >
+                              Next ›
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             ) : (
               <div className="space-y-4">
@@ -555,30 +717,119 @@ function UserDataFiles() {
                           style={{ gridTemplateColumns: "2.5fr 0.8fr 0.8fr 1.2fr 80px" }}>
                           <span>File Name</span><span>Rows</span><span>Size</span><span>Uploaded</span><span>Action</span>
                         </div>
-                        <div className="divide-y divide-gray-50 max-h-[380px] overflow-y-auto">
-                          {files.map((item) => {
-                            const isCSV = item.originalName?.match(/\.(csv|txt)$/i);
-                            return (
-                              <div key={item.id} className="grid items-center px-5 py-3 hover:bg-blue-50/40 transition-colors"
-                                style={{ gridTemplateColumns: "2.5fr 0.8fr 0.8fr 1.2fr 80px" }}>
-                                <div className="flex items-center gap-2 min-w-0">
-                                  {isCSV ? <FileText size={15} className="text-blue-400 flex-shrink-0" /> : <FileSpreadsheet size={15} className="text-green-600 flex-shrink-0" />}
-                                  <span className="text-xs font-semibold text-gray-800 truncate">{item.originalName}</span>
-                                </div>
-                                <span className="text-xs text-gray-500">{item.rowCount?.toLocaleString()}</span>
-                                <span className="text-xs text-gray-400">{fmtSize(item.fileSize)}</span>
-                                <div className="flex items-center gap-1 text-[10px] text-gray-400">
-                                  <Calendar size={10} />
-                                  {new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                                </div>
-                                <button onClick={() => setPreviewItem(item)}
-                                  className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg border border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white transition-all">
-                                  <Eye size={11} /> View
-                                </button>
+                        {(() => {
+                          const totalIndivPages = Math.max(1, Math.ceil(files.length / FILES_PAGE_SIZE));
+                          const safeIP = Math.min(indivFilePage, totalIndivPages);
+                          const pageFiles = files.slice((safeIP - 1) * FILES_PAGE_SIZE, safeIP * FILES_PAGE_SIZE);
+                          return (
+                            <>
+                              <div className="divide-y divide-gray-50 max-h-[380px] overflow-y-auto">
+                                {pageFiles.map((item) => {
+                                  const isCSV = item.originalName?.match(/\.(csv|txt)$/i);
+                                  return (
+                                    <div key={item.id} className="grid items-center px-5 py-3 hover:bg-blue-50/40 transition-colors"
+                                      style={{ gridTemplateColumns: "2.5fr 0.8fr 0.8fr 1.2fr 80px" }}>
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        {isCSV ? <FileText size={15} className="text-blue-400 flex-shrink-0" /> : <FileSpreadsheet size={15} className="text-green-600 flex-shrink-0" />}
+                                        <span className="text-xs font-semibold text-gray-800 truncate">{item.originalName}</span>
+                                      </div>
+                                      <span className="text-xs text-gray-500">{item.rowCount?.toLocaleString()}</span>
+                                      <span className="text-xs text-gray-400">{fmtSize(item.fileSize)}</span>
+                                      <div className="flex items-center gap-1 text-[10px] text-gray-400">
+                                        <Calendar size={10} />
+                                        {new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                                      </div>
+                                      <button onClick={() => setPreviewItem(item)}
+                                        className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg border border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white transition-all">
+                                        <Eye size={11} /> View
+                                      </button>
+                                    </div>
+                                  );
+                                })}
                               </div>
-                            );
-                          })}
-                        </div>
+
+                              {/* Individual user file pagination */}
+                              {totalIndivPages > 1 && (
+                                <div style={{
+                                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                                  padding: "12px 20px", borderTop: "1px solid #f1f5f9",
+                                  background: "#f8fafc", flexWrap: "wrap", gap: 8,
+                                }}>
+                                  <span style={{ color: "#94a3b8", fontSize: 12 }}>
+                                    Showing{" "}
+                                    <strong style={{ color: "#475569" }}>
+                                      {Math.min((safeIP - 1) * FILES_PAGE_SIZE + 1, files.length)}–{Math.min(safeIP * FILES_PAGE_SIZE, files.length)}
+                                    </strong>
+                                    {" "}of{" "}
+                                    <strong style={{ color: "#475569" }}>{files.length}</strong> files
+                                  </span>
+                                  <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+                                    <button
+                                      onClick={() => setIndivFilePage((p) => Math.max(1, p - 1))}
+                                      disabled={safeIP === 1}
+                                      style={{
+                                        display: "inline-flex", alignItems: "center", gap: 3,
+                                        padding: "5px 11px", borderRadius: 8,
+                                        border: "1.5px solid #e2e8f0", background: "#fff",
+                                        color: safeIP === 1 ? "#cbd5e1" : "#475569",
+                                        fontSize: 12, fontWeight: 600,
+                                        cursor: safeIP === 1 ? "not-allowed" : "pointer",
+                                        fontFamily: "'DM Sans', sans-serif",
+                                      }}
+                                    >
+                                      ‹ Previous
+                                    </button>
+                                    {(() => {
+                                      const winStart = Math.max(1, Math.min(safeIP - 1, totalIndivPages - 2));
+                                      const winEnd   = Math.min(winStart + 2, totalIndivPages);
+                                      const showDots = winEnd < totalIndivPages;
+                                      const nodes = [];
+                                      for (let pg = winStart; pg <= winEnd; pg++) {
+                                        const isActive = pg === safeIP;
+                                        nodes.push(
+                                          <button key={pg} onClick={() => setIndivFilePage(pg)} style={{
+                                            width: 30, height: 30, borderRadius: 8,
+                                            border: isActive ? "none" : "1.5px solid #e2e8f0",
+                                            background: isActive ? ACCENT : "#fff",
+                                            color: isActive ? "#fff" : "#475569",
+                                            fontSize: 12, fontWeight: isActive ? 800 : 500,
+                                            cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
+                                            boxShadow: isActive ? "0 2px 8px #2563eb33" : "none",
+                                          }}>
+                                            {pg}
+                                          </button>
+                                        );
+                                      }
+                                      if (showDots) {
+                                        nodes.push(
+                                          <span key="dots" style={{ color: "#94a3b8", fontSize: 13, padding: "0 2px", lineHeight: "30px" }}>
+                                            ..
+                                          </span>
+                                        );
+                                      }
+                                      return nodes;
+                                    })()}
+                                    <button
+                                      onClick={() => setIndivFilePage((p) => Math.min(totalIndivPages, p + 1))}
+                                      disabled={safeIP === totalIndivPages}
+                                      style={{
+                                        display: "inline-flex", alignItems: "center", gap: 3,
+                                        padding: "5px 11px", borderRadius: 8,
+                                        border: "1.5px solid #e2e8f0", background: "#fff",
+                                        color: safeIP === totalIndivPages ? "#cbd5e1" : "#475569",
+                                        fontSize: 12, fontWeight: 600,
+                                        cursor: safeIP === totalIndivPages ? "not-allowed" : "pointer",
+                                        fontFamily: "'DM Sans', sans-serif",
+                                      }}
+                                    >
+                                      Next ›
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
                     </>
                   );
@@ -592,277 +843,13 @@ function UserDataFiles() {
   );
 }
 
-/* ─── Project Members (fetched from backend) ─────────────────── */
-function ProjectMembers() {
-  const [members,     setMembers]     = useState([]);
-  const [loading,     setLoading]     = useState(true);
-  const [error,       setError]       = useState("");
-  const [search,      setSearch]      = useState("");
-  const [roleFilter,  setRoleFilter]  = useState("All");
-  const [showFilter,  setShowFilter]  = useState(false);
-  const [selected,    setSelected]    = useState(null);
-  const [selectedAvt, setSelectedAvt] = useState(null);
-
-  const fetchMembers = useCallback(async () => {
-    const token = localStorage.getItem("token");
-    if (!token) { setError("Not authenticated"); setLoading(false); return; }
-    try {
-      setLoading(true);
-      setError("");
-      const res = await getUsers(token);
-
-      if (res.data.success) setMembers(res.data.data);
-      else setError(res.data.message || "Failed to load members");
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to load members");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { fetchMembers(); }, [fetchMembers]);
-
-  const roles = ["All", ...Array.from(new Set(members.map((m) => m.role)))];
-
-  const filtered = members.filter((m) => {
-    const q = search.toLowerCase();
-    const matchSearch =
-      `${m.firstName} ${m.lastName}`.toLowerCase().includes(q) ||
-      m.email.toLowerCase().includes(q);
-    const matchRole = roleFilter === "All" || m.role === roleFilter;
-    return matchSearch && matchRole;
-  });
-
-  if (loading) return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 0", gap: 12 }}>
-      <Loader2 size={32} color="#2563eb" style={{ animation: "spin 1s linear infinite" }} />
-      <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
-      <p style={{ color: "#94a3b8", fontSize: 14 }}>Loading members…</p>
-    </div>
-  );
-
-  if (error) return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#fef2f2", border: "1px solid #fecaca", color: "#dc2626", borderRadius: 14, padding: "14px 20px" }}>
-      <AlertTriangle size={18} /> {error}
-      <button onClick={fetchMembers} style={{ marginLeft: "auto", fontSize: 12, color: "#2563eb", background: "none", border: "none", cursor: "pointer", fontWeight: 700 }}>Retry</button>
-    </div>
-  );
-
-  return (
-    <>
-      {selected && (
-        <MemberModal
-          member={selected}
-          avatarStyle={selectedAvt}
-          onClose={() => { setSelected(null); setSelectedAvt(null); }}
-        />
-      )}
-
-      {/* Search + Filter row */}
-      <div style={{
-        background: "#fff", border: "1.5px solid #dbeafe",
-        borderRadius: 14, padding: "13px 16px",
-        display: "flex", alignItems: "center", gap: 12,
-        marginBottom: 18, boxShadow: "0 1px 6px #2563eb08",
-        flexWrap: "wrap",
-      }}>
-        <div style={{ flex: 1, minWidth: 200, position: "relative" }}>
-          <Search size={15} color="#94a3b8" style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
-          <input
-            type="text" placeholder="Search by name or email…"
-            value={search} onChange={(e) => setSearch(e.target.value)}
-            style={{
-              width: "100%", padding: "9px 12px 9px 34px",
-              background: "#f8fafc", border: "1.5px solid #e2e8f0",
-              borderRadius: 9, fontSize: 13, color: "#1e293b",
-              fontFamily: "'DM Sans', sans-serif", outline: "none", boxSizing: "border-box",
-            }}
-          />
-        </div>
-
-        {/* Role filter */}
-        <div style={{ position: "relative" }}>
-          <button
-            onClick={() => setShowFilter(!showFilter)}
-            style={{
-              display: "flex", alignItems: "center", gap: 7,
-              background: roleFilter !== "All" ? "#eff6ff" : "#f8fafc",
-              border: `1.5px solid ${roleFilter !== "All" ? "#2563eb" : "#e2e8f0"}`,
-              color: roleFilter !== "All" ? "#2563eb" : "#475569",
-              padding: "9px 14px", borderRadius: 9, fontSize: 13,
-              fontWeight: 600, cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
-            }}
-          >
-            <Filter size={14} />
-            {roleFilter === "All" ? "Filter by Role" : roleFilter}
-            <ChevronDown size={13} />
-          </button>
-          {showFilter && (
-            <div style={{
-              position: "absolute", top: "calc(100% + 8px)", left: 0,
-              background: "#fff", border: "1.5px solid #dbeafe",
-              borderRadius: 12, boxShadow: "0 8px 24px #2563eb15",
-              zIndex: 50, minWidth: 160, overflow: "hidden",
-            }}>
-              {roles.map((r) => (
-                <div key={r} onClick={() => { setRoleFilter(r); setShowFilter(false); }}
-                  style={{
-                    padding: "10px 16px", fontSize: 13, fontWeight: 500, cursor: "pointer",
-                    background: roleFilter === r ? "#eff6ff" : "transparent",
-                    color: roleFilter === r ? "#2563eb" : "#334155",
-                    borderLeft: `3px solid ${roleFilter === r ? "#2563eb" : "transparent"}`,
-                  }}>
-                  {r === "All" ? "All Roles" : r.charAt(0).toUpperCase() + r.slice(1)}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div style={{
-          background: "#eff6ff", border: "1px solid #bfdbfe", color: "#1d4ed8",
-          fontSize: 12, fontWeight: 700, padding: "5px 13px", borderRadius: 20,
-          display: "flex", alignItems: "center", gap: 5,
-        }}>
-          <BadgeCheck size={13} /> {filtered.length} results
-        </div>
-
-        <button onClick={fetchMembers} style={{
-          display: "flex", alignItems: "center", gap: 6,
-          background: "#f8fafc", border: "1.5px solid #e2e8f0",
-          color: "#475569", padding: "9px 14px", borderRadius: 9,
-          fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
-        }}>
-          <RefreshCw size={13} /> Refresh
-        </button>
-      </div>
-
-      {/* Table */}
-      <div style={{
-        background: "#fff", border: "1.5px solid #dbeafe",
-        borderRadius: 16, overflow: "hidden",
-        boxShadow: "0 2px 12px #2563eb0a",
-      }}>
-        {/* Header row */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "2.2fr 2fr 1fr 1.2fr 90px",
-          padding: "11px 20px",
-          background: "#f8fafc", borderBottom: "1.5px solid #e2e8f0",
-        }}>
-          {["Member", "Email", "Role", "Joined", "Action"].map((h) => (
-            <div key={h} style={{ color: "#94a3b8", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.7 }}>{h}</div>
-          ))}
-        </div>
-
-        {filtered.length === 0 ? (
-          <div style={{ padding: "52px 0", textAlign: "center", color: "#94a3b8" }}>
-            <Search size={30} color="#cbd5e1" style={{ display: "block", margin: "0 auto 12px" }} />
-            <div style={{ fontSize: 14 }}>No members match your search.</div>
-          </div>
-        ) : (
-          filtered.map((m, idx) => {
-            const avt      = getAvatar(idx);
-            const initials = getInitials(m.firstName, m.lastName);
-            const role     = roleStyle[m.role] ?? roleStyle.user;
-            return (
-              <div
-                key={m.id}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "2.2fr 2fr 1fr 1.2fr 90px",
-                  padding: "13px 20px",
-                  borderBottom: idx < filtered.length - 1 ? "1px solid #f1f5f9" : "none",
-                  alignItems: "center",
-                  transition: "background 0.12s",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
-                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-              >
-                {/* Member */}
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div style={{
-                    width: 42, height: 42, borderRadius: 11,
-                    background: avt.bg, border: `1.5px solid ${avt.color}25`,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 15, fontWeight: 800, color: avt.color, flexShrink: 0,
-                  }}>
-                    {initials}
-                  </div>
-                  <div>
-                    <div style={{ color: "#0f172a", fontWeight: 700, fontSize: 14 }}>
-                      {m.firstName} {m.lastName}
-                    </div>
-                    <span style={{
-                      fontSize: 10.5, fontWeight: 700, padding: "2px 8px", borderRadius: 20,
-                      display: "inline-block", marginTop: 3,
-                      background: role.bg, color: role.text,
-                    }}>
-                      {role.label}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Email */}
-                <div style={{ display: "flex", alignItems: "center", gap: 5, color: "#475569", fontSize: 12.5 }}>
-                  <Mail size={12} color="#94a3b8" />
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 200 }}>
-                    {m.email}
-                  </span>
-                </div>
-
-                {/* Role */}
-                <div style={{
-                  display: "inline-flex", alignItems: "center", gap: 5,
-                  background: "#f1f5f9", color: "#334155",
-                  fontSize: 12, fontWeight: 600, padding: "2px 8px", borderRadius: 20,
-                }}>
-                  <Shield size={11} color="#64748b" />
-                  {m.role?.charAt(0).toUpperCase() + m.role?.slice(1)}
-                </div>
-
-                {/* Joined */}
-                <div style={{ display: "flex", alignItems: "center", gap: 5, color: "#94a3b8", fontSize: 12 }}>
-                  <Clock size={12} color="#cbd5e1" />
-                  {m.createdAt
-                    ? new Date(m.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-                    : "—"}
-                </div>
-
-                {/* Action */}
-                <button
-                  onClick={() => { setSelected(m); setSelectedAvt(avt); }}
-                  style={{
-                    display: "inline-flex", alignItems: "center", gap: 5,
-                    background: "#eff6ff", border: "1.5px solid #bfdbfe",
-                    color: "#2563eb", fontSize: 12, fontWeight: 700,
-                    padding: "7px 13px", borderRadius: 8, cursor: "pointer",
-                    fontFamily: "'DM Sans', sans-serif", transition: "all 0.15s",
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "#2563eb"; e.currentTarget.style.color = "#fff"; e.currentTarget.style.borderColor = "#2563eb"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = "#eff6ff"; e.currentTarget.style.color = "#2563eb"; e.currentTarget.style.borderColor = "#bfdbfe"; }}
-                >
-                  <Eye size={13} /> View
-                </button>
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      <div style={{ marginTop: 14, color: "#94a3b8", fontSize: 12.5, textAlign: "right" }}>
-        Showing {filtered.length} of {members.length} members
-      </div>
-    </>
-  );
-}
-
+ 
 /* ─── Main Page ──────────────────────────────────────────────── */
 export default function ProjectMembership() {
-  const [activeTab, setActiveTab] = useState("members");
+  const [activeTab, setActiveTab] = useState("userdata");
 
   const tabs = [
-    { id: "members",  label: "Project Members", icon: Building2 },
+    // { id: "members",  label: "Project Members", icon: Building2 },
     { id: "userdata", label: "User Data Files",  icon: Database  },
   ];
 
